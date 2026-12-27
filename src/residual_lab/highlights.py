@@ -247,7 +247,7 @@ def secondary_findings(records):
         f"Across {len(records)} evaluated models, both answers were correct for {span('recall')} "
         f"of recall pairs. On two-fact questions, models scored {span('location')} when just one "
         f"candidate location appeared and {span('container')} when both appeared. "
-        f"The pooled deduction controls scored {span('coin')} with independent guesses and "
+        f"Across both deduction subsets, the same random guesses scored {span('coin')} for each model, versus "
         f"{span('removed')} with the decisive fact hidden. Mentioning only the correct candidate "
         "allows a shortcut. These prompts cannot establish general reasoning ability."
     )
@@ -336,7 +336,7 @@ def highlights(data, effects, budget):
         rows.append(
             [
                 "Published weights",
-                f"Replayed {len(replays)} of {len(complete)} trained checkpoints from Hugging Face. "
+                f"The original GPU check replayed {len(replays)} of {len(complete)} trained checkpoints from Hugging Face. "
                 f"First-batch validation scores, top predictions and sampled text matched exactly for "
                 f"{sum(replays)} of {len(replays)} replays.",
             ]

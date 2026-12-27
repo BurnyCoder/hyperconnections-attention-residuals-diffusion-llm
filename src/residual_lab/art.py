@@ -2,7 +2,7 @@
 
 from html import escape
 
-from .context import ROOT
+from .context import ROOT, STUDY
 
 FIGURES = ROOT / "docs/figures"
 INK, GREEN, VIOLET, ORANGE = "#172e35", "#007b73", "#6751ae", "#b94d2c"
@@ -132,7 +132,7 @@ def pipeline(data):
     doc.box(28, 66, 253, 218, "#dff4eb")
     doc.label(154, 108, "TinyStories", 28, GREEN, 650)
     for i, txt in enumerate(
-        ["Overlap screening", "Training-only BPE", "One crop per story", "Shared seed order"]
+        ["Overlap screening", "Training-only BPE", "One crop per draw", "Shared seed order"]
     ):
         doc.label(154, 151 + 30 * i, txt, 19)
     for idx, (title, desc, c) in enumerate(
@@ -157,7 +157,8 @@ def pipeline(data):
     doc.label(
         30,
         337,
-        f"Shared design   /   {len(data['runs'])} schedules   ·   three seeds   ·   five residual paths   ·   one tokenizer",
+        f"Shared design   /   {len(data['runs'])} runs   ·   {len(STUDY['seed_order'])} seeds   ·   "
+        f"{len(COLORS)} residual designs   ·   one tokenizer",
         21,
         INK,
         600,
@@ -201,6 +202,7 @@ def curves(data, metric="nll", axis="tokens", seed=None, zoom=False):
     for i, (style, color) in enumerate(COLORS.items()):
         doc.dot(legend_x + i * 128, legend_y, 6, color)
         doc.label(legend_x + 12 + i * 128, legend_y + 6, LABELS[style], 15, color, 600, "start")
+    tokens_per_update = STUDY["windows_per_update"] * STUDY["context"]
     for n, (family, panel_seed) in enumerate(groups):
         top = (98 if zoom else 78) + 236 * n
         if not family:
@@ -214,7 +216,7 @@ def curves(data, metric="nll", axis="tokens", seed=None, zoom=False):
         doc.label(28, top + 45, "Seed " + str(panel_seed), 16, INK, 500, "start")
 
         def xval(p):
-            return p["step"] * 8192 / 1e6 if axis == "tokens" else p["elapsed"] / 60
+            return p["step"] * tokens_per_update / 1e6 if axis == "tokens" else p["elapsed"] / 60
 
         def yval(p):
             return p[metric] * (100 if metric == "accuracy" else 1)
@@ -237,7 +239,8 @@ def curves(data, metric="nll", axis="tokens", seed=None, zoom=False):
             tick_x = xlo + (high - xlo) * k / 4
             doc.label(165, y + 5, f"{tick_y:.2f}", 14, INK, 500, "end")
             doc.label(177 + k * 216, top + 191, f"{tick_x:.1f}", 14)
-        doc.label(610, top + 218, "Million source tokens" if axis == "tokens" else "Elapsed minutes", 16)
+        unit = "Million source tokens" if axis == "tokens" else "Active minutes"
+        doc.label(610, top + 218, f"{unit} · axis limits set per panel", 16)
         for r in members:
             pts = [
                 (
