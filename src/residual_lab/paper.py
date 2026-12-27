@@ -20,6 +20,7 @@ from .parameters import span
 from .reports import PAGES, REPO, REPORTS, fmt, pct, save
 from .review import cpu_note
 from .validation_effects import display_rows, signed
+from .window_scope import scope_note
 
 
 def html_table(labels, rows):
@@ -146,10 +147,10 @@ def manuscript(data, validation=None, profiles=None):
                 f"(unadjusted p_seed = {rp['ar.M-J']:.3f}) held across all 3 seeds."
             )
         message = (
-            f"We evaluated {data['evaluated']} Transformers ({span(sizes)} parameters) combining mHC and "
-            f"Block AttnRes across masked diffusion, block diffusion, and AR. {escape(pairs['answer'])} "
-            "Fixed-model post hoc gains over AttnRes and losses to AR were significant; no 3-seed sign "
-            f"test was significant. Relative to standard residuals, masked minus AR hybrid gain D was "
+            f"We compared {len(sizes)} residual designs in {data['evaluated']} Transformers "
+            f"({span(sizes)} parameters). {escape(pairs['answer'])} "
+            "The gains over AttnRes and losses to AR passed the post hoc document tests. "
+            "No seed sign test did. Masked minus AR hybrid gain over plain residuals D was "
             f"{primary['mean']:.5f} nats/token (95% doc CI {primary['ci'][0]:.5f} to {primary['ci'][1]:.5f})."
             f"{seed_caveat} Wave-2 runs reused the test panels."
         )
@@ -203,13 +204,13 @@ def manuscript(data, validation=None, profiles=None):
     <p>A residual sum is cheap but compresses a layer's history into one state. Manifold-constrained hyper-connections (mHC) keep several states. Block Attention Residuals (AttnRes) retrieve earlier layers. Multi-Stream Attention Residuals (MSAR) construct several views of each source. {cite(1, 2, 3)}</p>
     <p>A denoiser must retain visible text while predicting missing tokens. The two paths might route evidence differently at these positions or duplicate each other. We test the hybrid's gain, whether it exceeds the sum of the separate gains and how both depend on the objective. {cite(4)}</p>
     <h3>Why matched baselines matter</h3>
-    <p>Imagine asking a model to finish a story. A model can improve more than its rival and
-    still make less accurate predictions if it started further behind. We therefore ask two
+    <p>Imagine asking a model to continue a passage. A model can improve more than its rival and
+    still have higher loss if it started further behind. We therefore ask two
     questions. How much does each model improve over its own plain baseline? Which model assigns
-    the highest probability to the actual ending?</p>
+    the lowest average loss to the reference continuation?</p>
     <p>Our contribution is a matched comparison of residual designs under different training
     objectives. We vary the paths that carry earlier information through the network, keep the
-    training text fixed within each seed and score the same hidden words in the same order.
+    training text fixed within each seed and score the same hidden tokens in the same order.
     Running the single-path controls separately tests whether both paths are worth training.</p>
     {fig("pipeline", "Figure 1. Within each seed, input crops and evaluation continuations match. Objectives and prediction target counts differ.")}
     <p class="note">The <a href="{REPO}/tree/main/results">raw records</a> separate pilot timing, validation and held-out evidence.</p>""",
@@ -248,6 +249,7 @@ def manuscript(data, validation=None, profiles=None):
     <h3>3.1 &nbsp; Data and sequence construction</h3>
     <p>The pinned TinyStories GPT-4 Clean source supplies {data["eligible"]:,} eligible training documents. We reserve the source test and validation rows before screening. Normalized exact matches, 50-word spans and five-word shingle Jaccard similarity of at least 0.8 trigger exclusions across splits. We verify candidates on words. Prefix filtering replaced the planned bottom-k search. The tokenizer fits the first 100,000 retained training stories. {cite(9, 10)} {link("results/data/manifest.json", "Data manifest")}</p>
     {html_table(["Panel", "Windows", "ASCII documents", "Full-doc bytes/token", "Domains"], [[k, v["windows"], v["ascii"], fmt(v["bytes_per_token"]), v["domains"] or "—"] for k, v in panels.items()])}
+    <p>{scope_note()} {link("reports/window-scope.md", "Window counts and exploratory split")}</p>
     <p>FineWeb-Edu transfer uses the first sample-10BT shard and one document per selected domain. A bounded candidate pool, length filter and tokenizer trained on stories constrain external validity. The ASCII-only sensitivity analysis uses a subset of the same panel.</p>
     <h3>3.2 &nbsp; Objectives</h3>
     <p>A causal Transformer sees a start symbol followed by the shifted text. Masked diffusion predicts hidden tokens bidirectionally. Block diffusion operates on eight 16-token blocks. For each denoising unit of length n, independently sample k uniformly from 1 through n and then k positions without replacement. Average within that set before averaging units. This time-independent estimator requires no additional inverse-time factor. {cite(5, 6, 7)}</p>
@@ -262,7 +264,7 @@ def manuscript(data, validation=None, profiles=None):
         f"""
     <h2>4 &nbsp; Evaluation and falsification</h2>
     <h3>4.1 &nbsp; A common language-modeling outcome</h3>
-    <p>Hide the final 32 tokens after a 96-token prefix. For each position, measure the probability assigned to the reference token before revealing it. Autoregression computes those terms in a shifted causal pass. A denoiser repeatedly fills the leftmost unknown position. Block diffusion recomputes each completed block with clean inputs before adding it to the cache. {cite(6, 8)}</p>
+    <p>In a {STUDY["context"]}-token window, hide the last {STUDY["context"] - STUDY["prefix"]} tokens after a {STUDY["prefix"]}-token prefix. For each position, measure the probability assigned to the reference token before revealing it. Autoregression computes those terms in a shifted causal pass. A denoiser repeatedly fills the leftmost unknown position. Block diffusion recomputes each completed block with clean inputs before adding it to the cache. {cite(6, 8)}</p>
     <div class="eq">L = mean over documents of − (1 / 32) ∑<sub>t = 97…128</sub> log p<sub>θ</sub>(x<sub>t</sub> | x<sub>&lt;t</sub>, fixed horizon)</div>
     <p>We use natural logarithms and temperature one. Perplexity is exp(L). This likelihood describes a specific reveal policy. Confidence-ranked generation at one or four tokens per pass receives a separate score. Within a group we score every selected position before revealing any. Categorical samples use double-precision noise. {cite(7, 8)}</p>
     <h3>4.2 &nbsp; One primary comparison</h3>
@@ -308,7 +310,7 @@ def manuscript(data, validation=None, profiles=None):
                 <p>For each seed we subtract hybrid loss from standard loss in each family, then
                 subtract the autoregressive gain from the masked gain. Zero means equal gains.
                 The primary endpoint uses the story test. We monitored validation during training.</p>
-                {fig("seed-gains", "Each row uses the same four trained models on two sets of stories. Each bar is a paired percentile interval for the mean across seeds.")}
+                {fig("seed-gains", "Bars show paired document intervals for individual story-test seeds and for both across-seed means. The footer separately gives the seed t interval.")}
                 <p>{escape(note)}</p>
                 <h3>What the comparison can establish</h3>
                 <p>Applying the {link("reports/preregistration.md#main-hypothesis-and-decision", "registered rule")}
@@ -481,18 +483,16 @@ def manuscript(data, validation=None, profiles=None):
             <p class="callout">{escape(view["headline"])}</p>
             {fig("hybrid-by-seed", PATTERN)}
             <h3>When would we train the extra path?</h3>
-            <p>For predicting TinyStories endings under either diffusion objective, mHC offers the better
-            observed trade-off between loss and training time. The block models were especially close in
-            loss. The data cannot establish that their performance is equivalent. If the objective is
-            unrestricted, autoregressive MSAR had the lowest mean story loss in our comparison.
+            <p>On TinyStories, mHC alone was faster and had lower mean loss than the hybrid in both
+            diffusion families. The small block loss gap does not establish equivalence.
+            Autoregressive MSAR had the lowest mean loss across all models.
             {link("reports/endpoints.md", "All objective and residual means")}</p>
             <p>{escape(pairs["transfer"])} This difference between datasets warrants a test in
             other domains before drawing a general conclusion.</p>
             <h3>What still needs to be tested?</h3>
-            <p>The document intervals quantify variation across passages for fixed models. Additional
-            independent training seeds would test sensitivity to initialization and training order.
-            A new, untouched evaluation panel would test how well the results survive reuse of the
-            original panels. A future study should fix its model-selection rule before inspecting that panel.</p>
+            <p>Document intervals hold weights fixed. New seeds could test sensitivity to initialization,
+            crop selection and training order. A replication should fix the model-selection rule before
+            evaluating on a fresh panel.</p>
             <p>Equal text exposure gives the models different numbers of prediction targets. A study
             matching wall time or target counts could separate the effects of extra compute and
             supervision. Reasoning tests should balance candidate mentions so that changing the
@@ -543,8 +543,8 @@ def manuscript(data, validation=None, profiles=None):
         {html_table(["ID", "Family", "Path", "Parameters", "Val.", "Story", "Web", "Recall", "Deduce", "Hours"], rows)}
         <p class="note">Validation, held-out story and educational web losses are in nats per token, lower is better. The two accuracy columns give the fraction of complete counterfactual pairs answered correctly, higher is better. Hours count active training including validation and exclude interruptions. {link("reports/experiments/experiments.md", "Evidence by checkpoint")}</p>
         <h3>Controls and interpretation</h3>
-        <p>A deterministic prediction on the identical removed-fact prompt cannot get both right. Independent random choices have expected individual accuracy 50% and pair accuracy 25%. A strict tie counts as a miss. Pair bootstraps resample both contexts together. Repeated templates limit generalization.</p>
-        <p>Only the correct candidate location appears in recall and in the two-fact location-change cases. A lexical preference can suffice. The container-change cases mention both candidate locations. We preserve the pooled result and show both subsets separately. {link("reports/reviews/06-reasoning-cues.md", "Prompt audit")}</p>
+        <p>A deterministic prediction on the identical removed-fact prompt cannot get both right. Independent random choices have expected individual accuracy 50% and pair accuracy 25%. A tie counts as a miss. Pair bootstraps resample both contexts together. Repeated templates limit generalization.</p>
+        <p>Only the correct candidate location appears in recall and in the two-fact location-change cases. Choosing the mentioned option can suffice, even with other distractor locations. The container-change cases mention both candidate locations. We preserve the pooled result and show both subsets separately. {link("reports/reviews/06-reasoning-cues.md", "Prompt audit")}</p>
         <p class="note">{link("config/runs.csv", "Order and control codes")} · {link("reports/reviews/01-design.md", "Design review")} · {link("reports/amendments.md", "Amendments")}</p>""",
         )
     for seed in STUDY["seed_order"]:
@@ -643,7 +643,7 @@ def manuscript(data, validation=None, profiles=None):
         page(
             f"Appendix A · Matched samples · {LABELS[family]} · seed {seed}",
             f"""<h2>One prefix, five continuations</h2>
-        <p>At the final update each model draws 32 tokens from the same 96-token prefix of the first validation story. Fixed windows can cut sentences short.</p>
+        <p>At the final update each model draws 32 tokens from the same {STUDY["prefix"]}-token prefix of the first validation window. Fixed windows can cut sentences short.</p>
         <div class="quote"><b>Prefix</b> {escape(prompt)}<br><b>Original continuation</b> {escape(original)}</div>
         <div class="samples">{html_table(["ID", "Residuals", "Loss", "Top-1", "Sampled continuation"], samples)}</div>
         <p class="note">Loss (nats/token) and accuracy cover the full validation panel with the true preceding tokens. Samples use the model’s own words. Whitespace is normalized for printing.</p>
@@ -840,9 +840,9 @@ def manuscript(data, validation=None, profiles=None):
         page(
             "Appendix D · Independent audit · seed uncertainty",
             f"""<h2>Post hoc hierarchical uncertainty, power &amp; seed sensitivity</h2>
-            <p>The bootstrap fixes the weights. SE_doc describes variation over documents. SE_total combines seed and document variation with a lower bound at the larger marginal estimate {cite(17)}. Tags mark whether the unadjusted document interval excludes zero (sig) or includes it (ns). Pow(3) and N80 assume the observed standardized effect is true. These hypothetical t-test scenarios give power with three seeds and the count for 80% power. Wilcoxon tests use paired documents.</p>
+            <p>The bootstrap fixes the weights. SE_doc describes variation over documents. Following the distinction between uncertainty sources {cite(17)}, we estimate SE_total using a <a href="https://arxiv.org/pdf/1106.2125">crossed model</a>. Our conservative floor at the larger marginal estimate is a local choice. Tags mark whether the unadjusted document interval excludes zero (sig) or includes it (ns). Pow(3) and N80 assume the observed standardized effect is true. These hypothetical t-test scenarios give power with three seeds and the count for 80% power. Wilcoxon tests use paired documents.</p>
             <div class="hardware">{html_table(["Contrast", "Seed 17", "Seed 29", "Seed 43", "SE_total (ratio)", "Seed p", "Pow(3) (N80)", "Wilcoxon p"], key_rows)}</div>
-            <p>On primary contrast D, Seed 17 accounts for <b>{100 * test_au['D']['per_seed']['17']['mean'] / (3 * test_au['D']['mean']):.1f}%</b> of the three-seed sum and document intervals for seeds 29 and 43 include zero (t₂ p = {test_au['D']['p_seed']:.3f}; seed 95% CI {signed(test_au['D']['seed_ci'][0])} to {signed(test_au['D']['seed_ci'][1])}; Pow(3) = {100 * test_au['D']['power_at_n']:.1f}%, N80 = {test_au['D']['seeds_for_80pct_power']}; masked.M-J N80 = {test_au['masked.M-J']['seeds_for_80pct_power']}). None of the {len(test_au)} selected contrasts clears seed-level BH-FDR at n = 3 (min q = {min_bh_q:.4f}), though both diffusion interactions, their masked versus AR contrast (three_way) and AR mHC−hybrid show unadjusted p_seed ≤ {max(test_au['masked.S']['p_seed'], test_au['three_way']['p_seed'], test_au['block.S']['p_seed'], test_au['ar.M-J']['p_seed']):.3f} and 3/3 consistent signs. Trimming checks sensitivity to extreme observations. It cannot rule out influence.</p>
+            <p>On primary contrast D, Seed 17 accounts for <b>{100 * test_au['D']['per_seed']['17']['mean'] / (3 * test_au['D']['mean']):.1f}%</b> of the three-seed sum and document intervals for seeds 29 and 43 include zero (t₂ p = {test_au['D']['p_seed']:.3f}; seed 95% CI {signed(test_au['D']['seed_ci'][0])} to {signed(test_au['D']['seed_ci'][1])}; Pow(3) = {100 * test_au['D']['power_at_n']:.1f}%, N80 = {test_au['D']['seeds_for_80pct_power']}; masked.M-J N80 = {test_au['masked.M-J']['seeds_for_80pct_power']}). None of the {len(test_au)} selected contrasts clears seed-level BH-FDR at n = 3 (min q = {min_bh_q:.4f}), though both diffusion interactions, the masked minus AR interaction (three_way) and AR mHC−hybrid show unadjusted p_seed ≤ {max(test_au['masked.S']['p_seed'], test_au['three_way']['p_seed'], test_au['block.S']['p_seed'], test_au['ar.M-J']['p_seed']):.3f} and 3/3 consistent signs. Trimming checks sensitivity to extreme observations. It cannot rule out influence.</p>
             <p class="note">{link("reports/reviews/42-independent-audit.md", "Audit 1")} · {link("reports/reviews/43-deep-scientific-audit.md", "Earlier review")} · {link("reports/audit-sensitivity.md", "Tables")} · {link("results/audit-sensitivity.json", "Data")} · {link("reports/reviews/independent-audit.md", "CPU replay and review")}</p>""",
         )
         tb = audit_full["transfer_bytes"]

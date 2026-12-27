@@ -52,6 +52,22 @@ test("generation never rewrites prompt tokens or leaks the next block", async ()
   }
 });
 
+test("parallel rounds respect partial blocks and leave excess masks unscored", async () => {
+  const rounds = [];
+  const prefix = new Array(15).fill(2);
+  const forward = async (ids, indices) => {
+    assert.deepEqual(ids.slice(0, prefix.length), prefix);
+    assert.equal(ids.length, rounds.length ? 32 : 16);
+    assert.equal(ids.at(-1), 4095);
+    assert.ok(indices.every(i => i >= 15 && i < 31));
+    return indices.map(() => [0, 1]);
+  };
+  await generate({family:"block", prefix, length:16, rule:"confidence4", temperature:0},
+    forward, (_, changed) => rounds.push(changed));
+  assert.deepEqual(rounds.map(x => x.length), [1, 4, 4, 4, 3]);
+  assert.deepEqual(rounds.flat(), Array.from({length:16}, (_, i) => i));
+});
+
 test("follow-ups use earlier text without changing raw story prompts", () => {
   const history = [{input: "A question?", output: "A reply."}];
   const text = contextText(history, "What now?", "dialogue");

@@ -1,6 +1,6 @@
 # How did the gains change during training?
 
-This [post hoc comparison](amendments.md) uses the monitored stories. It includes every finished pair with the same training seed, objective and source windows. All 45 completed runs across both waves are included. See the [ordered runs](runs.md) and [held-out decision](preregistration.md).
+This [post hoc comparison](amendments.md) uses the monitored stories. It includes every finished pair with the same training seed, objective and source windows. The comparison includes 45 of 45 planned runs. See the [ordered runs](runs.md) and [held-out decision](preregistration.md).
 
 ## Time to the standard model’s final loss
 

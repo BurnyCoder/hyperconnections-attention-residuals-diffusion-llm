@@ -26,7 +26,7 @@ def score_grid(view):
 
 def opening_scores(view):
     """Put the practical result above the more detailed significance tables."""
-    return f"""<h2>Which model predicted the endings best?</h2>
+    return f"""<h2>Which model scored the continuations best?</h2>
     <p class="note">TinyStories · {view["documents"]:,} held-out stories · {view["seeds"]} training seeds.
     Each cell shows mean loss in nats per token (training minutes per run). Lower is better.
     Bold marks the lowest loss within each objective. AR denotes autoregression.</p>
@@ -56,7 +56,7 @@ def example_pages(page, view, link, table):
     page(
         "Worked example · scoring and sampling",
         f"""<h2 id="examples">Which words did the models predict?</h2>
-        <p>On the first validation story, we score the original next token and then reveal it.
+        <p>On the first validation window, we score the original next token and then reveal it.
         All five masked models guessed “drum”. None guessed “more” next. Later the hybrid
         correctly predicted “a” when the standard model chose “Tim”. The next word reversed the result.</p>
         <figure class="prediction"><img src="../docs/figures/original-token.png"
@@ -79,7 +79,7 @@ def example_pages(page, view, link, table):
         "Worked example · masked and block generation",
         f"""<h2>What if the model chooses the next blank?</h2>
         <p>From the same prefix each hybrid finds the blank with the highest top-token probability,
-        then draws a token there. Neither model receives the true ending. Masked diffusion can
+        then draws a token there. Neither model receives the reference continuation. Masked diffusion can
         choose any remaining blank. Block diffusion completes one block before starting the next.</p>
         <figure class="replay">
         <img class="print-still" src="../docs/figures/block-boundary.png"
@@ -119,7 +119,7 @@ def control_page(page, view, link, table):
         <p>On seed {view["seed"]}, every masked model scored below the observed random guesses
         when both candidate locations appeared. With just one candidate present, choosing a mentioned
         location could suffice. Removing the decisive fact produces identical prompts with opposite labels,
-        so a deterministic response cannot answer both correctly. The random row uses independent draws.</p>
+        so a deterministic response cannot answer both correctly. The same coin draws recur across models.</p>
         <h3>Disable part of the trained masked hybrid</h3>
         <p>T01 scored {controls["intact"]} nats per token on validation before any change. An increase
         means worse prediction. The intervals resample paired stories with this checkpoint held fixed.</p>

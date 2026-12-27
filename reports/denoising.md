@@ -2,7 +2,7 @@
 
 [Watch or pause the animation](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/#denoising) · [Sampling record](../results/examples/T01-confidence4.json) · [Reproduction guide](../docs/guide.md#trace-a-masked-continuation)
 
-The [first validation prompt](../results/T01/validation/16384.json) begins partway through a story. The generator read 96 prompt tokens followed by 32 mask tokens. It had no access to the original ending. At each blank, confidence is the probability of the most likely token. In every round the model chose the four blanks with the highest confidence, then sampled independently at those positions before updating the context. Each ellipsis below stands for one or more missing pieces. Positions start at one after the prompt.
+The [first validation prompt](../results/T01/validation/16384.json) begins partway through a story. The generator read 96 prompt tokens followed by 32 mask tokens. It had no access to the original continuation. At each blank, confidence is the probability of the most likely token. In every round the model chose the four blanks with the highest confidence, then sampled independently at those positions before updating the context. Each ellipsis below stands for one or more missing pieces. Positions start at one after the prompt.
 
 ## What the model read
 
@@ -25,7 +25,7 @@ In the tree, he saw a little bird. The bird was not shouting at Tim. The bird wa
 | 7 | 24, 26, 28, 31 | drum. The sun made out, and it made music. The sing in the song watched him. and clapped "Tim!", … was … moment … |
 | 8 | 27, 29, 30, 32 | drum. The sun made out, and it made music. The sing in the song watched him. and clapped "Tim!", that was a fun moment he |
 
-**Original ending** · drum more. The bird sang louder, and they made a great song together. From that day on, Tim and the bird were best friends, and they played
+**Reference continuation** · drum more. The bird sang louder, and they made a great song together. From that day on, Tim and the bird were best friends, and they played
 
 The first word fits the prompt. The model then introduces the sun without explanation, and the line about the song watching Tim is difficult to interpret. Both sequences stop at a fixed token count. The first draw was retained unchanged. This is one qualitative example, separate from the accuracy and generation benchmarks.
 

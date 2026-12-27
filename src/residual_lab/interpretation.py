@@ -21,7 +21,7 @@ def overview(data):
     if not gains:
         return ""
     statement = (
-        f"The hybrid predicted unseen story endings better than standard residuals in "
+        "The hybrid had lower held-out continuation loss than standard residuals in "
         f"{sum(x > 0 for x in gains)} of {len(gains)} matched comparisons. Each comparison holds "
         "the training objective and seed fixed."
     )
@@ -60,7 +60,7 @@ def overview(data):
                 statement += (
                     " The autoregressive hybrid still had lower absolute loss on every matched seed."
                 )
-    statement += " We resumed training after seeing the first test results and reused the same stories."
+        statement += " We resumed training after seeing the first test results and reused the same stories."
     return statement
 
 
@@ -103,7 +103,7 @@ def paired_costs(data):
         rows=rows,
         note=(
             "Arrows go from standard (B) to hybrid (J). Positive B − J means lower TinyStories test "
-            "loss in nats per token. Active minutes include validation and checkpointing. Batch rates "
+            "loss in nats per token. Minutes include validation and earlier saves, excluding final save and export. Batch rates "
             "are total tokens/s for left-to-right GPU generation. Browser chat runs on the CPU. "
             "Timing depends on implementation, order and machine load."
         ),
@@ -133,7 +133,7 @@ def matched_answer(data):
         f"and autoregressive loss from {base:.5f} to {joint:.5f} nats per token. "
     )
     if gain > ar_gain > 0 and joint < j:
-        result += "Masked diffusion improved more, but the autoregressive hybrid still predicted the story endings better."
+        result += "Masked diffusion improved more, but the autoregressive hybrid still had lower continuation loss."
     else:
         result += f"The respective gains were {gain:+.5f} and {ar_gain:+.5f}. Positive values indicate lower loss."
     return result
@@ -143,8 +143,8 @@ def practical_size(effect):
     """Exponentiate both limits in the original order because the mapping is increasing."""
     low, high = map(expm1, effect["ci"])
     return (
-        "Divide standard by hybrid perplexity in each family. Comparing those ratios for masked "
-        f"diffusion versus autoregression gives a relative difference of {expm1(effect['mean']):+.2%} "
+        "Within each seed, divide the standard-to-hybrid perplexity ratio for masked diffusion by "
+        f"that for autoregression. The geometric mean across seeds differs from one by {expm1(effect['mean']):+.2%} "
         f"(paired 95% document interval {low:+.2%} to {high:+.2%}). "
         "The preregistered practical reference is 1%."
     )

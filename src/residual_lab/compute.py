@@ -137,16 +137,15 @@ HARDWARE_COLUMNS = [
     "GPU Wh",
 ]
 HARDWARE_NOTE = (
-    "Minutes include validation and checkpointing during active training. An asterisk marks a saved "
-    "partial run. GPU use and CPU cores are time averages during updates. Memory columns are peaks "
-    "in GiB. VRAM covers allocated tensors and Device covers the whole GPU. Block MSAR runs "
+    "Active minutes include validation and earlier saves, excluding final save and export. An asterisk "
+    "marks a saved partial run. GPU use and CPU cores are duration-weighted readings during updates. "
+    "Memory is in GiB. VRAM tracks peak tensor allocation. Device tracks sampled peak GPU memory. Block MSAR runs "
     "(T43, T44, T45) trained with microbatch 8 × 8 accumulation (same 64-crop batch), whereas all "
-    "other 42 runs used 16 × 4; peak VRAM scales with microbatch size and is not equal-batch "
-    "comparable across those two settings. RSS sums resident memory "
+    "other 42 runs used 16 × 4. Microbatch size can affect peak VRAM. RSS tracks peak sampled resident memory "
     "for the training process and its children. The process can retain memory from earlier runs, "
-    "so RSS cannot isolate the RAM required by a model. RAM covers the whole computer. "
+    "so RSS cannot isolate the RAM required by a model. RAM tracks sampled peak system use. "
     "GPU Wh estimates whole-device watt-hours during optimizer "
-    "updates. It includes other GPU work and excludes CPU power, validation and idle time. "
+    "updates. Readings can include other GPU work and activity just before updates. CPU power is excluded. "
     "A dash means no reading."
 )
 
@@ -329,13 +328,13 @@ def publish_resources(data, directory):
         elapsed = (
             f"The median gap between a weight export and the next training start was **{median(gaps):.2f} minutes** "
             f"over {len(gaps)} consecutive pairs of completed runs (range {min(gaps):.2f}–{max(gaps):.2f} min). "
-            "These intervals can include validation controls, publication, setup, review and other delays. "
+            "These intervals can include validation controls, held-out evaluation, publication, setup, review and other delays. "
             "We subtract the two UTC timestamps in adjacent [training records](../results/) and use the "
-            "[median](https://docs.python.org/3/library/statistics.html#statistics.median) as a typical gap. "
+            "[median](https://docs.python.org/3/library/statistics.html#statistics.median) as a typical gap."
         )
         if info["hours_left"]:
             elapsed += (
-                f"Adding {len(info['hours_left']) - 1} such gaps to remaining active training gives "
+                f" Adding {len(info['hours_left']) - 1} such gaps to remaining active training gives "
                 f"**{info['queue_hours']:.2f} hours to the last export** assuming immediate work on the first "
                 "unfinished run. This scenario excludes new interruptions, final release and held-out work."
             )
@@ -377,7 +376,7 @@ Completed models used **{info["active"]:.2f} active training hours**. The first 
 
 {estimate}
 
-Local GPU, no cloud rental. Estimated whole-device energy during synchronized optimizer updates is **{energy}**, covering {info["observed"]} of {data["trained"]} completed models. No electricity tariff is assumed. The estimate can include unrelated GPU activity. It excludes CPU and other system power, validation, idle time, discarded updates, checkpoint I/O and publication. It cannot determine a household electricity bill or the energy attributable solely to this project.
+Local GPU, no cloud rental. Estimated whole-device energy during synchronized optimizer updates is **{energy}**, covering {info["observed"]} of {data["trained"]} completed models. No electricity tariff is assumed. The estimate excludes CPU and other system power. We omit time spent on validation, idle periods, discarded updates, checkpoint I/O and publication, but power readings can reflect previous or unrelated GPU activity. The estimate cannot determine a household electricity bill or the energy attributable solely to this project.
 
 We multiply the [duration-weighted mean power](../src/residual_lab/train.py) in watts by each completed run’s synchronized update seconds, sum, and divide by 3,600,000 to convert to [kWh](https://www.eia.gov/energyexplained/electricity/measuring-electricity.php). The [sensor](../src/residual_lab/state.py) uses [NVML device power](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html), sampled at most once per second during ordinary training and reused across intervening updates. This is a sampled approximation. Missing readings do not enter the mean. Jobs without power data contribute no estimate.
 

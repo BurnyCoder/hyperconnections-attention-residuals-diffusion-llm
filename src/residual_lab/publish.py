@@ -160,13 +160,13 @@ Libor “Burny” Burian · Hypercurious Lab
 
 {HEADLINE if data.get("completed_models") else ""}
 
-The models learn to finish [TinyStories](https://huggingface.co/datasets/karpathy/tinystories-gpt4-clean) and have **{span(data["sizes"])} parameters** each. Can two ways of carrying information between layers improve the same prediction? [Manifold-constrained hyper-connections (mHC)](https://arxiv.org/abs/2512.24880) keep several states. [Block Attention Residuals (AttnRes)](https://arxiv.org/abs/2603.15031) read earlier layers. The hybrid adds the two signals.
+The models learn to continue passages from [TinyStories](https://huggingface.co/datasets/karpathy/tinystories-gpt4-clean) and have **{span(data["sizes"])} parameters** each. Can two ways of carrying information between layers improve the same prediction? [Manifold-constrained hyper-connections (mHC)](https://arxiv.org/abs/2512.24880) keep several states. [Block Attention Residuals (AttnRes)](https://arxiv.org/abs/2603.15031) read earlier layers. The hybrid adds the two signals.
 
 [Try a checkpoint]({PAGES}chat.html) · [Interactive results]({PAGES}#scores) · [Read the paper with animations]({PAGES}paper.html) · [PDF](reports/paper.pdf) · [Collection]({COLLECTION})
 
 ## Which model predicted the endings best?
 
-Each cell shows **loss (training minutes)** on TinyStories, averaged across seeds. Lower loss means better predictions. Bold marks the lowest loss in nats per token. Times include validation. Plain uses standard residuals. AR means autoregression. MSAR means Multi-Stream Attention Residuals.
+Here “endings” means the last tokens of a sampled passage, which can fall in the middle of a story. Each cell shows **loss (training minutes)** averaged across seeds. Lower loss means better predictions. Bold marks the lowest loss in nats per token. Times include validation. Plain uses standard residuals. AR means autoregression. MSAR means Multi-Stream Attention Residuals.
 
 {overview_table(data)}
 

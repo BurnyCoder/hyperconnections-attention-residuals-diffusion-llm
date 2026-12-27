@@ -315,7 +315,31 @@ def transfer(table, cells, intervals, manifest):
             equal(subset.mean(), entry[name]["mean"])
             equal(subset.mean(axis=1), [r["mean"] for r in entry[name]["per_seed"].values()])
             intervals.add(subset.mean(axis=0), entry[name]["doc_ci"])
+            for seed, vector in zip(SEEDS, subset, strict=True):
+                row = entry[name]["per_seed"][str(seed)]
+                intervals.add(vector, row["ci"])
+                lo, hi = row["ci"]
+                require(row["spans_zero"] == (lo <= 0 <= hi), f"{name} {key} {seed} interval")
     return len(table["contrasts"])
+
+
+def check_window_groups(effects, registered, intervals):
+    """Reconstruct both exploratory subsets from document lengths and raw token scores."""
+    split = read(RESULTS / "independent-audit/window-scope.json")["contrasts"]
+    require(split.keys() == registered.keys(), "Incomplete window comparisons")
+    remaining = np.array([r["doc_tokens"] - r["offset"] for r in read(DATA / "test.json")])
+    require(remaining.min() >= STUDY["context"], "Invalid test crop")
+    count = 0
+    for group, mask in (("at_end", remaining == STUDY["context"]), ("before_end", remaining > STUDY["context"])):
+        for key in registered:
+            row = split[key][group]
+            vector = effects[key][:, mask]
+            require(row["documents"] == int(mask.sum()), f"{key} window count")
+            equal(vector.mean(axis=1), [row["by_seed"][s] for s in SEEDS])
+            equal(vector.mean(), row["mean"])
+            intervals.add(vector.mean(axis=0), row["ci"])
+            count += 1
+    return count
 
 
 def pairwise(cells, intervals):
@@ -413,6 +437,8 @@ def main():
         require(decisions[split].keys() == first[split].keys() == planned, split)
         check_effects(decisions[split], effects, intervals)
         check_effects(first[split], effects, intervals, first_wave=True)
+        if split == "test":
+            counts["window_group_comparisons"] = check_window_groups(effects, decisions[split], intervals)
         counts["heldout_contrasts"] += len(decisions[split])
         counts["first_wave_contrasts"] += len(first[split])
         if split in extra:

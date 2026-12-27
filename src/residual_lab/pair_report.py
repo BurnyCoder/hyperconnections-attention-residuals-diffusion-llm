@@ -67,7 +67,7 @@ def presentation(record, test):
         pattern=PATTERN,
         answer=(
             "On TinyStories, adding mHC to diffusion + AttnRes helped. Adding AttnRes to diffusion "
-            "+ mHC gave no statistically significant gain. Autoregressive mHC + AttnRes beat both "
+            "+ mHC gave slightly higher mean loss in both objectives. Neither gap passed Holm correction. Autoregressive mHC + AttnRes beat both "
             "diffusion hybrids."
         ),
         columns=["Two-component model", "Masked gain", "Masked p (adj.)", "Block gain", "Block p (adj.)"],
@@ -77,13 +77,13 @@ def presentation(record, test):
             "We match the masked or block objective within diffusion. AR means autoregression."
         ),
         docs=(
-            "With the trained models fixed, the gains over diffusion + AttnRes and the losses to "
+            "On TinyStories with fixed checkpoints, the gains over diffusion + AttnRes and the losses to "
             f"the AR pair were statistically significant. The post hoc paired tests use "
             f"{STUDY['test']:,} stories and a {alpha:g} threshold after Holm correction across "
             f"all {len(rows)} story and web comparisons."
         ),
         seeds=(
-            f"No difference was statistically significant across training seeds. With {n} matched "
+            f"No exact seed sign test rejected equal win probabilities. With {n} matched "
             f"seeds, even {n} wins out of {n} give a two-sided exact sign-test p of {2 / 2**n:.2f}. "
             "This small sample cannot establish equivalence."
         ),

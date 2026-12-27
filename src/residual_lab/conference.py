@@ -46,7 +46,7 @@ def layout(data):
       <span>Libor “Burny” Burian &nbsp; · &nbsp; burian.lib@gmail.com</span></div>
       <h1>Do two residual paths help text diffusion?</h1>
       <p>On TinyStories, the hybrid beat the plain and AttnRes baselines in both masked and block diffusion.<br>
-      <strong>mHC alone trained faster.</strong> Neither loss advantage over the hybrid was significant after Holm correction or across seeds.</p>
+      <strong>mHC alone trained faster.</strong> Neither loss gap with the hybrid passed the Holm-adjusted document test or the seed sign test.</p>
     </header>
     <main>
     <section>
@@ -80,7 +80,7 @@ def layout(data):
     <section>
       <h2><span>03</span> What did the hybrid gain?</h2>
       <p>Relative to each plain baseline, the hybrid improved masked diffusion more than
-      autoregression. <b>The AR hybrid still predicted the endings better.</b></p>
+      autoregression. <b>The AR hybrid still had lower loss.</b></p>
       <img src="figures/seed-gains.svg" alt="Masked gain minus AR gain by training seed on validation and test stories">
       <p class="stat"><strong>{signed(contrast["mean"])}</strong> nats per token<br>
       <small>Paired 95% story interval &nbsp; {signed(contrast["ci"][0])} to {signed(contrast["ci"][1])}</small>{seed_line}</p>

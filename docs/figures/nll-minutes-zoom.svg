@@ -30,7 +30,7 @@
 <path d="M177 110 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="115" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">3.05</text>
 <text x="1041" y="289" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">47.8</text>
-<text x="610" y="316" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="316" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M274.65 138.01 L318.78 159.45 L363.26 178.96 L407.42 189.35 L451.42 196.40 L495.84 205.09 L540.14 210.67 L584.10 217.36 L627.96 222.31 L671.96 226.80 L715.78 231.48 L758.97 234.38 L802.09 239.89 L845.17 241.67 L896.16 244.17 L947.63 245.99 L994.73 248.85 L1041.00 249.52" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="274.64893590521444" cy="138.01473128626736" r="2.8" fill="#b94d2c"/>
 <circle cx="318.7775961672665" cy="159.44566652568994" r="2.8" fill="#b94d2c"/>
@@ -143,7 +143,7 @@
 <path d="M177 346 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="351" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">2.73</text>
 <text x="1041" y="525" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">96.0</text>
-<text x="610" y="552" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="552" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M283.34 372.54 L326.97 394.97 L371.57 414.58 L416.25 426.96 L460.55 432.89 L505.12 441.57 L548.81 449.17 L592.88 453.03 L636.97 461.45 L681.45 465.13 L725.74 468.61 L770.38 472.78 L815.00 478.02 L859.10 481.05 L902.97 482.20 L949.58 484.73 L995.72 485.91 L1041.00 486.90" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="283.3353519146239" cy="372.5371494119179" r="2.8" fill="#b94d2c"/>
 <circle cx="326.9746204355264" cy="394.9718253212614" r="2.8" fill="#b94d2c"/>
@@ -256,7 +256,7 @@
 <path d="M177 582 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="587" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">1.99</text>
 <text x="1041" y="761" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">46.6</text>
-<text x="610" y="788" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="788" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M275.96 608.03 L322.76 628.14 L368.79 644.75 L414.90 655.46 L460.33 665.69 L505.68 672.29 L552.23 680.37 L596.84 685.39 L642.38 693.39 L688.20 696.61 L733.37 702.27 L779.12 706.56 L824.11 711.58 L868.76 715.16 L913.66 717.04 L956.94 719.54 L998.97 721.39 L1041.00 721.49" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="275.9581732085664" cy="608.0280146861245" r="2.8" fill="#b94d2c"/>
 <circle cx="322.7551032202225" cy="628.1354386622478" r="2.8" fill="#b94d2c"/>
@@ -369,7 +369,7 @@
 <path d="M177 818 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="823" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">3.09</text>
 <text x="1041" y="997" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">45.6</text>
-<text x="610" y="1024" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="1024" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M274.98 847.56 L320.00 870.71 L364.97 885.20 L410.09 897.56 L455.18 905.87 L500.18 914.58 L545.21 922.48 L590.28 924.69 L635.40 930.86 L680.42 937.05 L725.46 940.95 L770.54 946.07 L815.59 947.60 L860.81 951.58 L905.79 954.56 L950.88 956.18 L995.89 958.10 L1041.00 958.90" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="274.976320362513" cy="847.5553907358908" r="2.8" fill="#b94d2c"/>
 <circle cx="320.0005052981324" cy="870.7114074076874" r="2.8" fill="#b94d2c"/>
@@ -482,7 +482,7 @@
 <path d="M177 1054 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="1059" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">2.76</text>
 <text x="1041" y="1233" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">94.1</text>
-<text x="610" y="1260" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="1260" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M279.77 1081.67 L324.13 1108.41 L368.54 1125.88 L413.54 1132.88 L458.53 1142.73 L503.46 1149.03 L548.37 1156.39 L593.07 1162.15 L638.08 1166.84 L682.93 1171.89 L727.60 1175.67 L772.23 1179.02 L816.91 1183.11 L861.66 1186.99 L906.58 1188.49 L951.49 1190.26 L996.20 1192.02 L1041.00 1192.45" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="279.7731377348157" cy="1081.6666363884992" r="2.8" fill="#b94d2c"/>
 <circle cx="324.1311866577579" cy="1108.4092475502607" r="2.8" fill="#b94d2c"/>
@@ -595,7 +595,7 @@
 <path d="M177 1290 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="1295" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">2.00</text>
 <text x="1041" y="1469" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">43.6</text>
-<text x="610" y="1496" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="1496" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M274.40 1317.84 L319.33 1340.54 L364.26 1353.94 L409.39 1367.92 L454.47 1373.29 L499.52 1382.62 L544.73 1389.32 L589.83 1391.29 L635.13 1399.40 L680.25 1404.50 L725.28 1407.60 L770.34 1413.52 L815.50 1416.18 L860.68 1421.33 L905.69 1422.54 L950.79 1424.25 L995.87 1426.54 L1041.00 1429.19" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="274.39757031292316" cy="1317.8406667180152" r="2.8" fill="#b94d2c"/>
 <circle cx="319.32867076323936" cy="1340.5379180900422" r="2.8" fill="#b94d2c"/>
@@ -708,7 +708,7 @@
 <path d="M177 1526 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="1531" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">3.06</text>
 <text x="1041" y="1705" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">45.1</text>
-<text x="610" y="1732" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="1732" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M270.94 1554.14 L315.61 1577.36 L361.27 1594.04 L406.83 1606.80 L452.42 1612.69 L496.80 1617.50 L540.06 1627.75 L583.96 1633.21 L628.20 1637.67 L674.39 1643.61 L719.05 1645.80 L766.37 1649.21 L814.13 1653.88 L859.49 1658.29 L904.21 1661.05 L949.59 1662.38 L995.02 1664.44 L1041.00 1664.44" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="270.93832029670364" cy="1554.1439266976017" r="2.8" fill="#b94d2c"/>
 <circle cx="315.607416343409" cy="1577.3572490786835" r="2.8" fill="#b94d2c"/>
@@ -821,7 +821,7 @@
 <path d="M177 1762 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="1767" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">2.75</text>
 <text x="1041" y="1941" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">93.3</text>
-<text x="610" y="1968" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="1968" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M279.23 1789.07 L323.37 1814.55 L368.85 1829.58 L415.03 1840.65 L461.05 1848.36 L506.80 1857.45 L552.08 1862.92 L596.64 1870.01 L640.99 1875.33 L685.16 1879.47 L729.28 1884.98 L773.79 1886.85 L818.16 1890.78 L862.51 1894.47 L906.84 1897.52 L951.11 1899.56 L996.32 1901.70 L1041.00 1902.19" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="279.2327515884747" cy="1789.0653329040633" r="2.8" fill="#b94d2c"/>
 <circle cx="323.36855884340963" cy="1814.5464159680555" r="2.8" fill="#b94d2c"/>
@@ -934,7 +934,7 @@
 <path d="M177 1998 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="2003" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">2.01</text>
 <text x="1041" y="2177" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">44.4</text>
-<text x="610" y="2204" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Elapsed minutes</text>
+<text x="610" y="2204" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Active minutes · axis limits set per panel</text>
 <path d="M274.42 2025.44 L319.37 2047.93 L364.25 2065.87 L410.00 2074.48 L455.10 2080.44 L500.16 2089.11 L545.19 2095.07 L590.16 2105.13 L635.19 2109.54 L680.17 2113.79 L725.45 2119.45 L770.45 2123.49 L815.34 2127.36 L860.45 2132.77 L905.61 2134.41 L950.74 2136.22 L995.99 2137.38 L1041.00 2138.90" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="274.4215394545306" cy="2025.436609812492" r="2.8" fill="#b94d2c"/>
 <circle cx="319.3692992891512" cy="2047.9331137894321" r="2.8" fill="#b94d2c"/>

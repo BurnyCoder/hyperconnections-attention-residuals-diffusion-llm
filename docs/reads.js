@@ -32,8 +32,8 @@ function showReads(){
     image.alt=id+" · "+label[row.family]+" · Mean stream and depth lengths and cosine similarity. Select a sublayer for exact values.";
     byId("readSample").textContent={
       ar:"This model receives shifted clean text with a beginning token.",
-      masked:"Half of each story’s tokens are hidden. The chart pools visible and masked positions.",
-      block:"The chart pools the half-masked and clean copies of each story. Both copies contribute equally."
+      masked:"Half of each passage’s tokens are hidden. The chart pools visible and masked positions.",
+      block:"The chart pools the half-masked and clean copies of each passage. Both copies contribute equally."
     }[row.family]+" The input differs across objectives. All charts share the same length scale.";
     inspect();
   }

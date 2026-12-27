@@ -42,7 +42,8 @@ function controls() {
   $("stop").hidden = !busy;
   $("input").readOnly = busy;
   $("retry").hidden = busy || !last;
-  $("retry").textContent = last && last.id !== model?.id ? "Retry with " + model.id : "Regenerate";
+  $("retry").textContent = last && last.mode !== $("mode").value ? "Retry as " + $("mode").value :
+    last && last.id !== model?.id ? "Retry with " + model.id : "Regenerate";
   $("continue").hidden = busy || !last || last.id !== model?.id || last.mode !== $("mode").value;
   $("empty").hidden = busy || Boolean(last);
 }
@@ -114,9 +115,9 @@ function message(type, label, text) {
   return body;
 }
 function scrollThread() { $("thread").scrollTop = $("thread").scrollHeight; }
-function transcript() {
+function transcript(history = turns) {
   $("messages").replaceChildren();
-  for (const turn of turns) {
+  for (const turn of history) {
     message("you", turn.mode === "story" ? "Your story" : "You", turn.input);
     message("reply", turn.label, turn.output);
   }
@@ -187,7 +188,7 @@ function eventsFromWorker({data}) {
   pending = null;
   transcript();
   controls();
-  status(model.id + " · " + data.tokens.length + " tokens in " + (data.ms / 1000).toFixed(2) + " s");
+  status(model.id + " · " + data.tokens.length + " tokens in " + (data.ms / 1000).toFixed(2) + " s (generation)");
   $("input").focus({preventScroll:true});
 }
 function reply(action) {
@@ -202,9 +203,8 @@ function reply(action) {
   const label = model.id + " · " + families[model.family] + " · " + designs[model.residual] + " · seed " + model.seed;
   $("problem").hidden = $("trace").hidden = true;
   $("direction").textContent = $("rule").selectedOptions[0].textContent;
-  transcript();
-  if (fresh) message("you", mode === "story" ? "Your story" : "You", input);
-  else $("messages").lastChild.remove();
+  transcript(base);
+  message("you", mode === "story" ? "Your story" : "You", input);
   const body = message("reply", label, "Preparing reply…");
   body.classList.add("progressText");
   pending = {base, action, input, mode, label, body, head:extend ? last.output : "", pieces:[], order:[]};
@@ -238,7 +238,7 @@ $("continue").onclick = () => reply("continue");
 $("stop").onclick = () => cancel();
 $("new").onclick = () => {
   if (pending) cancel();
-  turns = []; events = []; $("log").replaceChildren(); $("input").value = "";
+  turns = []; events = []; $("log").replaceChildren(); $("tokens").replaceChildren(); $("input").value = "";
   transcript();
   if (model) selectModel();
   $("input").focus({preventScroll:true});

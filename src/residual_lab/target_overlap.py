@@ -145,7 +145,7 @@ def describe(record):
     positions = record["windows"] * record["offsets"] * len(seeds)
     count = sum(r["occurrences"] for r in record["rows"])
     sentence = (
-        f"A post hoc check found {count:,} exact matches for {total:,} complete {width}-token endings "
+        f"A post hoc check found {count:,} exact matches for {total:,} complete {width}-token continuations "
         f"from validation, story test and web text across {positions:,} eligible training positions "
         f"(seeds {', '.join(seeds)}). Shorter phrases and paraphrases can still overlap."
     )
@@ -157,7 +157,7 @@ def describe(record):
         + "\n\nWithin a seed, each design is assigned the same crops. We scan them once per seed. "
         f"Each of the {record['windows']:,} training crops contributes {record['offsets']} candidate starts, "
         "including the first and last. A key derived from the first and last four tokens filters candidates. We verify "
-        "every token of each candidate. Affected counts documents whose complete scored ending appeared "
+        "every token of each candidate. Affected counts documents whose complete scored continuation appeared "
         "anywhere inside a training crop. Occurrences counts all such hits. Whole windows counts affected "
         "documents with matching prefix and target together. The check covers the scheduled training inputs "
         "and excludes unused raw stories and separate tokenizer training. No score was filtered.\n\n"

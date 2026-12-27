@@ -41,7 +41,8 @@ function access(){
     const allowed=type==="masked"|| (type==="ar"?i<=query:
       ((query>=16)===(i>=16)&&block(i)===block(query)) || (i>=16&&block(i)<block(query)));
     const b=node("button",i===query?"◆":String(block(i)+1),i===query?"query":allowed?"allow":"");
-    b.setAttribute("aria-label","Position "+i+", "+(allowed?"allowed":"hidden"));
+    const copy=type==="block"?(i<16?"Noisy copy, ":"Clean copy, "):"";
+    b.setAttribute("aria-label",copy+"position "+(i%16+1)+", "+(allowed?"allowed":"hidden"));
     b.setAttribute("aria-pressed",i===query);
     b.onclick=()=>{query=i;access();grid.children[i].focus({preventScroll:true})};
     grid.append(b);
@@ -64,9 +65,10 @@ function chart(points,metric) {
   svg.setAttribute("viewBox","0 0 "+width+" "+height);area.append(svg);
   const x0=points[0][0],x1=Math.max(x0+1,points.at(-1)[0]),ys=points.map(p=>p[1]);
   const bottom=Math.min(...ys),top=Math.max(...ys);
-  const span=Math.max(.02,top-bottom),lo=Math.max(0,bottom-.1*span),hi=top+.1*span;
+  const span=Math.max(metric==="speed"?20:.02,top-bottom),lo=Math.max(0,bottom-.1*span);
+  const hi=Math.min(metric==="accuracy"?1:Infinity,top+.1*span);
   const x=v=>66+(v-x0)/(x1-x0)*(width-96),y=v=>207-(v-lo)/(hi-lo)*182;
-  const fmt=v=>metric==="accuracy"?pct(v):num(v,metric==="speed"?0:hi-lo<.05?4:2);
+  const fmt=v=>metric==="accuracy"?num(v*100,hi-lo<.01?2:1)+"%":num(v,metric==="speed"?0:hi-lo<.05?4:2);
   for(let i=0;i<5;i++){
     const tick=lo+(hi-lo)*i/4;
     add("line",{x1:66,x2:width-30,y1:y(tick),y2:y(tick),stroke:"#dce6e1"});
@@ -77,7 +79,8 @@ function chart(points,metric) {
   add("polyline",{points:points.map(p=>x(p[0])+","+y(p[1])).join(" "),stroke:"#007b73",fill:"none","stroke-width":2.5,"stroke-linejoin":"round"});
   for(const [s,v] of points){
     const c=add("circle",{cx:x(s),cy:y(v),r:points.length>60?1.5:4,fill:"#007b73"});
-    add("title",{},"Update "+s+" · "+fmt(v),c);
+    const value=metric==="accuracy"?num(v*100,3)+"%":metric==="speed"?num(v,0)+" source tokens/s":num(v,5);
+    add("title",{},"Update "+s+" · "+value,c);
   }
 }
 function openRun(id){
@@ -183,7 +186,7 @@ function render(){
   for(const [k,v,hint] of [["Checkpoints",data.trained+" / "+eligible,(eligible-data.trained)+" left to train"],
     ["Study design","3 × 5","Objectives × residuals"],
     ["Shared schedule",data.updates?data.updates.toLocaleString("en-US"):"Pending",data.updates?"Updates per model":"Awaiting pilot"],
-    ["Held-out panels",data.evaluated+" / "+eligible,"Completed evaluations"]]){
+    ["Held-out evaluation",data.evaluated+" / "+eligible,"Checkpoints evaluated"]]){
     const cell=node("div",null,"metric");cell.append(node("small",k),node("strong",v),node("p",hint));byId("metrics").append(cell);
   }
   showActivity(local,current,step);
@@ -206,7 +209,9 @@ function render(){
     byId("resources").append(node("span",k.replaceAll("_"," ")+" "+num(v,5)));
   const recent=metric==="objective"||metric==="speed";
   chart(recent?(local?.curve||[]).map(p=>[p[0],p[metric==="speed"?2:1]]):panels.map(p=>[p.step,p[metric]]),metric);
-  byId("axisnote").textContent=recent?"Recent optimizer updates. Native losses differ by objective.":"Optimizer update · fixed validation stories · 32 teacher-forced target tokens per story.";
+  const units={speed:"Source tokens per second",objective:"Training loss (objectives differ)",
+    nll:"Validation loss in nats per target token",accuracy:"Top-1 token accuracy (%)"};
+  byId("axisnote").textContent=units[metric]+" by optimizer update"+(recent?".":" · 32 teacher-forced targets per fixed validation passage.");
   byId("clock").textContent=(local?"Local reading ":"Snapshot ")+(local?.utc||data.utc).slice(0,19).replace("T"," ")+" UTC";
   const sample=local?.sample||latest?.example;
   byId("example").replaceChildren();
@@ -334,8 +339,8 @@ function storyPlayer(paired=false){
       }
     }else{
       const added=[...frame.querySelectorAll(".new text:first-of-type")].map(t=>Number(t.textContent));
-      byId("revealed").textContent=index===0?"Original ending for comparison":index===1?
-        "The model starts with a blank ending.":"New positions  ·  "+added.join(", ");
+      byId("revealed").textContent=index===0?"Original continuation for comparison":index===1?
+        "All continuation tokens start masked.":"New positions  ·  "+added.join(", ");
       byId("reading").textContent=text(frame);
     }
   }

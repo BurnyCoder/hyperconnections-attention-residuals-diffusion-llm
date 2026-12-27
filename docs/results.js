@@ -17,12 +17,17 @@ function showComparison(){
     data.audit_sensitivity.transfer_bytes.masked_mj_clean128_mean.toFixed(5)+
     " ("+data.audit_sensitivity.transfer_bytes.masked_mj_clean128_pos+"/"+view.seeds+" seeds positive) and block mHC−hybrid is "+
     data.audit_sensitivity.transfer_bytes.block_mj_clean128_mean.toFixed(5)+".":"";
+  const blockMSAR=data.runs.filter(r=>r.family==="block" && r.residual==="msar");
+  const batch=r=>r.micro+" × "+r.accumulation;
+  const batchNote=blockMSAR.length?" Block MSAR ("+blockMSAR.map(r=>r.id).join(", ")+") used "+
+    batch(blockMSAR[0])+" vs. "+batch(data.runs.find(r=>r.family==="block" && r.residual==="standard"))+
+    " (windows per microbatch × accumulation steps).":"";
   const labels={
     test:[view.documents.toLocaleString("en-US")+" TinyStories passages · nats/token",
       "mHC had the lowest mean loss for both diffusion models. Autoregression with MSAR had the lowest loss overall."],
     web:[view.transfer.toLocaleString("en-US")+" FineWeb-Edu documents · nats/token",data.pairwise.transfer+webCaveat],
     minutes:["Active minutes per run · including validation",
-      "Plain residuals trained fastest. Adding depth attention to mHC increased training time in both diffusion models. Note: Block MSAR (T43–T45) trained with microbatch 8 × 8 instead of 16 × 4."]
+      "Plain residuals had the shortest mean training time. The hybrid took longer than mHC alone for both diffusion objectives."+batchNote]
   };
   const choices=byId("scores").querySelectorAll("[data-metric-view]");
   function select(key){
@@ -42,8 +47,8 @@ function showComparison(){
   select([...choices].find(el=>el.getAttribute("aria-pressed")==="true").dataset.metricView);
   showTable("probeRows",view.probes);
   showTable("interventionRows",view.interventions);
-  byId("probeScope").textContent="Masked models, seed "+view.seed+". A pair counts only if both answers are correct. Recall asks for a stated fact. Deduction links an object to its container and then to a location. The last column isolates the deduction pairs with both locations present. Higher accuracy is better.";
-  byId("intactScore").textContent="The original T01 checkpoint scored "+view.interventions.intact+" nats per token on validation. A positive change means the model assigned less probability to the actual ending. The intervals resample paired stories with the weights fixed.";
+  byId("probeScope").textContent="Masked models, seed "+view.seed+". A pair counts only if both answers are correct. Recall asks for a stated fact. Deduction links an object to its container and then to a location. The last column isolates deduction pairs with both candidate locations present. Higher accuracy is better.";
+  byId("intactScore").textContent="The original T01 checkpoint scored "+view.interventions.intact+" nats per target token on validation. A positive change means higher mean loss on the reference continuations. The intervals resample paired passages with the weights fixed.";
   byId("controlReport").href=data.repo+"/blob/main/reports/interventions.md";
   byId("factAudit").href=data.repo+"/blob/main/reports/reviews/06-reasoning-cues.md";
   byId("guideLink").href=data.repo+"/blob/main/docs/guide.md";

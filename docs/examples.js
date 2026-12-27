@@ -83,7 +83,7 @@ function readStory() {
     return {key, id, run, response};
   }).filter(Boolean);
   const [a, b] = models;
-  let notice = "Only final checkpoints appear here. All stories follow the original validation order.";
+  let notice = "Only final checkpoints appear here. Passages follow the original validation order.";
   if (b && a.id === b.id) notice += " You selected the same model twice.";
   if (b && a.run.seed !== b.run.seed) notice += " The training seeds differ.";
   if (b && a.run.family !== b.run.family) notice += " The training objectives differ.";
@@ -112,7 +112,7 @@ function readStory() {
     const nll = -response.logp.reduce((x, y) => x + y, 0) / actual.length;
     summary.push(id + " · " + hits + "/" + actual.length + " correct · " + num(nll, 3) + " nats/token");
   }
-  byId("storyScore").textContent = "This story only. " + summary.join("   /   ");
+  byId("storyScore").textContent = "This passage only. " + summary.join("   /   ");
   inspectToken(actual, models);
 }
 

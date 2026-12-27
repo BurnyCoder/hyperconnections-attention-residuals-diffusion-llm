@@ -4,9 +4,8 @@ Global context:
     The preregistered evaluation (src/residual_lab/analysis.py) resamples paired
     documents across fixed checkpoints, isolating document-sampling uncertainty
     while treating trained weights as fixed. This module computes complementary
-    post-hoc diagnostics directly from frozen archives so every audit figure in
-    reports/reviews/42-independent-audit.md, README.md, paper.html, posters, and
-    the Hugging Face model card is script-generated rather than hand-typed.
+    exploratory statistics directly from frozen archives for the sensitivity
+    tables, README, manuscript, posters and model card.
 
 Primary methodological references:
     - Seed & split variance in ML evaluation: Bouthillier et al. (2021),
@@ -157,13 +156,12 @@ def batch_intervals(rows):
 
 
 def exact_t_power(effect_d, n_seeds, alpha=0.05):
-    """Compute exact two-sided one-sample t-test power via quadrature over chi-square.
+    """Approximate two-sided one-sample t-test power by quadrature over chi-square.
 
     Local explanation:
         Uses P(|T| > c | df=nu, ncp=delta) = E_{u~chi2(nu)}[Phi(-c*sqrt(u/nu)-delta)
-        + 1 - Phi(c*sqrt(u/nu)-delta)] over the exact [1e-12, 1-1e-12] quantile
-        support of chi2(nu), avoiding both scipy.stats.nct.cdf NaN regimes at
-        small df and adaptive-quadrature peak skipping at large df.
+        + 1 - Phi(c*sqrt(u/nu)-delta)]. Truncating at the 1e-12 and 1-1e-12
+        quantiles omits at most 2e-12 probability mass before quadrature error.
     """
     if n_seeds < 2 or not math.isfinite(effect_d):
         return None
@@ -228,6 +226,17 @@ def holm_adjust(pvalues):
     return adj.tolist()
 
 
+def _paired_t(mean_difference, se, count):
+    """A zero denominator leaves the usual t statistic undefined.
+
+    https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_1samp.html
+    """
+    if count < 2 or not se:
+        return None, None
+    statistic = float(mean_difference / se)
+    return statistic, float(2.0 * stats.t.sf(abs(statistic), df=count - 1))
+
+
 def two_way_stats(seed_vectors, include_per_seed_ci=True):
     """Compute per-seed CIs, 3-seed t-test, Wilcoxon sensitivity, and crossed-effects SE.
 
@@ -241,23 +250,24 @@ def two_way_stats(seed_vectors, include_per_seed_ci=True):
     """
     seeds = list(seed_vectors)
     mat = np.stack([np.asarray(seed_vectors[s], np.float64) for s in seeds], axis=0)
+    if mat.ndim != 2 or mat.shape[1] < 2 or not np.isfinite(mat).all():
+        raise ValueError("Expected finite paired scores on at least two documents")
     n_seeds, n_docs = mat.shape
     doc_means = mat.mean(axis=0)
     seed_means = mat.mean(axis=1)
     grand = float(seed_means.mean())
 
     # Document-level paired t-test, Wilcoxon signed-rank check, and higher moments.
-    se_doc = float(doc_means.std(ddof=1) / math.sqrt(n_docs)) if n_docs > 1 else 0.0
-    t_doc = float(grand / se_doc) if se_doc > 0 else 0.0
-    p_doc = float(2.0 * stats.t.sf(abs(t_doc), df=n_docs - 1)) if n_docs > 1 and se_doc > 0 else 1.0
+    se_doc = float(doc_means.std(ddof=1) / math.sqrt(n_docs)) if np.ptp(doc_means) else 0.0
+    t_doc, p_doc = _paired_t(grand, se_doc, n_docs)
     nonzero_docs = doc_means[doc_means != 0]
     p_wilcoxon = (
         float(stats.wilcoxon(nonzero_docs, alternative="two-sided").pvalue)
         if len(nonzero_docs) >= 10
         else None
     )
-    skew = float(stats.skew(doc_means)) if n_docs > 2 else 0.0
-    kurt = float(stats.kurtosis(doc_means)) if n_docs > 3 else 0.0
+    skew = float(stats.skew(doc_means)) if n_docs > 2 and se_doc else None
+    kurt = float(stats.kurtosis(doc_means)) if n_docs > 3 and se_doc else None
     trim_1pct = float(stats.trim_mean(doc_means, 0.01)) if n_docs > 20 else grand
     trim_5pct = float(stats.trim_mean(doc_means, 0.05)) if n_docs > 20 else grand
     median_doc = float(np.median(doc_means))
@@ -278,9 +288,8 @@ def two_way_stats(seed_vectors, include_per_seed_ci=True):
     for idx, seed in enumerate(seeds):
         vec = mat[idx]
         mu = float(vec.mean())
-        se = float(vec.std(ddof=1) / math.sqrt(n_docs)) if n_docs > 1 else 0.0
-        t_val = float(mu / se) if se > 0 else 0.0
-        p_val = float(2.0 * stats.t.sf(abs(t_val), df=n_docs - 1)) if n_docs > 1 and se > 0 else 1.0
+        se = float(vec.std(ddof=1) / math.sqrt(n_docs)) if np.ptp(vec) else 0.0
+        t_val, p_val = _paired_t(mu, se, n_docs)
         ci_val = seed_cis[idx]
         per_seed[str(seed)] = dict(
             mean=mu,
@@ -288,17 +297,16 @@ def two_way_stats(seed_vectors, include_per_seed_ci=True):
             se_doc=se,
             t_doc=t_val,
             p_doc=p_val,
-            spans_zero=bool(ci_val[0] <= 0.0 <= ci_val[1]) if ci_val is not None else bool(p_val >= 0.05),
+            spans_zero=bool(ci_val[0] <= 0.0 <= ci_val[1]) if ci_val is not None else None,
         )
 
     # Seed-level paired t-test (df = n_seeds - 1) and crossed random-effects SE_total.
     if n_seeds > 1:
-        seed_sd = float(seed_means.std(ddof=1))
+        seed_sd = float(seed_means.std(ddof=1)) if np.ptp(seed_means) else 0.0
         se_seed = seed_sd / math.sqrt(n_seeds)
-        t_seed = float(grand / se_seed) if se_seed > 0 else 0.0
-        p_seed = float(2.0 * stats.t.sf(abs(t_seed), df=n_seeds - 1)) if se_seed > 0 else 1.0
+        t_seed, p_seed = _paired_t(grand, se_seed, n_seeds)
         t_crit = float(stats.t.ppf(0.975, df=n_seeds - 1))
-        seed_ci = [grand - t_crit * se_seed, grand + t_crit * se_seed]
+        seed_ci = [grand - t_crit * se_seed, grand + t_crit * se_seed] if se_seed else None
 
         # Crossed two-way ANOVA mean squares (seeds x documents).
         ms_s = n_docs * float(np.sum((seed_means - grand) ** 2)) / (n_seeds - 1)
@@ -344,7 +352,9 @@ def two_way_stats(seed_vectors, include_per_seed_ci=True):
         se_total=se_total,
         se_ratio=(se_total / se_doc) if se_doc > 0 else None,
         per_seed=per_seed,
-        seeds_individually_significant=sum(not v["spans_zero"] for v in per_seed.values()),
+        seeds_individually_significant=(
+            sum(not v["spans_zero"] for v in per_seed.values()) if include_per_seed_ci else None
+        ),
         positive_seeds=sum(v["mean"] > 0 for v in per_seed.values()),
     )
 
@@ -560,11 +570,11 @@ def transfer_byte_audit():
                 by_seed=per_seed_unseen,
                 positive_seeds=sum(v > 0 for v in per_seed_unseen.values()),
             ),
-            clean_target_windows=two_way_stats(clean_win_vecs, include_per_seed_ci=False),
-            clean_128_windows=two_way_stats(clean_128_vecs, include_per_seed_ci=False),
-            prefix_unseen_only_windows=two_way_stats(prefix_only_vecs, include_per_seed_ci=False),
-            full_doc_unseen_zero=two_way_stats(full_clean_vecs, include_per_seed_ci=False),
-            ascii_subset=two_way_stats(ascii_vecs, include_per_seed_ci=False),
+            clean_target_windows=two_way_stats(clean_win_vecs),
+            clean_128_windows=two_way_stats(clean_128_vecs),
+            prefix_unseen_only_windows=two_way_stats(prefix_only_vecs),
+            full_doc_unseen_zero=two_way_stats(full_clean_vecs),
+            ascii_subset=two_way_stats(ascii_vecs),
         )
 
     return dict(
@@ -984,6 +994,14 @@ def render_markdown(audit):
     mhc_sk = sk["by_design"]["mhc"]
     hyb_sk = sk["by_design"]["hybrid"]
     masked_mj_tb = tb["contrasts"]["masked.M-J"]
+    ascii_seed = masked_mj_tb["ascii_subset"]["per_seed"]["29"]
+    web_intervals = [
+        seed
+        for contrast in tb["contrasts"].values()
+        for subset in contrast.values()
+        for seed in subset.get("per_seed", {}).values()
+    ]
+    disagreements = sum(r["spans_zero"] != (r["p_doc"] >= 0.05) for r in web_intervals)
     block_mj_tb = tb["contrasts"]["block.M-J"]
     d_tb = tb["contrasts"]["D"]
     seen_pct = 100.0 * (1.0 - tb["target_tokens_unseen_fraction"])
@@ -1033,6 +1051,8 @@ The autoregressive gains range from `{signed(min(ar_g))}` to `{signed(max(ar_g))
 {table(comp_rows, ["Seed", "Masked standard", "Masked hybrid", "Masked mHC", "masked.G", "ar.G", "D = masked.G − ar.G"])}
 
 ## 2. FineWeb-Edu Transfer Confounder: Seen Bytes, Prefix Unseen Bytes & Clean-128 Windows
+
+**Correction to per-seed interval labels.** The [earlier code](https://github.com/BurnyCoder/hyperconnections-attention-residuals-diffusion-llm/blob/95d62b7affd7d8d5be8f2b4aa897f5e591eb5401/src/residual_lab/audit_sensitivity.py#L281-L292) used a paired *t* test to infer whether an uncomputed interval included zero. We now compute the [paired percentile intervals](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html) themselves. In {disagreements} of {len(web_intervals)} comparisons the two criteria disagree. For masked mHC minus hybrid on the ASCII subset, seed 29, the 95% document interval is [{signed(ascii_seed['ci'][0])}, {signed(ascii_seed['ci'][1])}] nats/token. It excludes zero, while the two-sided [paired *t* test](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_rel.html) gives p = {ascii_seed['p_doc']:.5f}. These exploratory comparisons are unadjusted. This correction leaves the [registered estimates](../results/analysis.json) unchanged. [Per-seed bounds](../results/audit-sensitivity.json) · [Independent check](../scripts/check_statistics.py)
 
 The [training corpus](../results/data/manifest.json) contains **{tb['seen_byte_values']} of 256** byte values (`{tb['unseen_byte_values']}` single-byte output classes never received positive training targets). In FineWeb-Edu (`{tb['documents_total']:,}` documents), **`{tb['documents_full_unseen_gt0']:,} / {tb['documents_total']:,}` (`{100 * tb['documents_full_unseen_gt0'] / tb['documents_total']:.1f}%`)** contain unseen bytes somewhere in the full document—including **`{tb['documents_ascii_with_full_unseen']} / {tb['documents_ascii']}`** documents in the `transfer_ascii` subset (`{tb['documents_ascii_with_target_unseen']}` with unseen bytes inside the 32 scored target tokens). Across all `{tb['target_tokens_total']:,}` scored target tokens, **`{tb['target_tokens_unseen']:,}` (`{unseen_pct:.2f}%`)** in `{tb['windows_with_unseen_target']}` windows are unseen-byte tokens with mean NLL **`{tb['mean_unseen_token_nll']:.2f}`** nats vs. **`{tb['mean_seen_token_nll']:.2f}`** nats on seen-byte tokens (max exact reconstruction error `{tb['max_reconstruction_error']:.2e}`). Moreover, **`{tb['windows_prefix_unseen_only']}`** of the `{tb['windows_clean_target']}` clean-target windows still contain unseen bytes in their 96-token prefix, leaving **`{tb['windows_clean_128']}` 128-token windows (`Clean-128`)** with zero unseen bytes in either prefix or target. Each token is classified by the [byte mask](../results/data/transfer-unseen-mask.json). Restricting to these windows changes the text distribution and does not isolate a causal byte effect.
 

@@ -9,7 +9,7 @@
 <text x="154" y="108" text-anchor="middle" fill="#007b73" font-size="28" font-weight="650">TinyStories</text>
 <text x="154" y="151" text-anchor="middle" fill="#172e35" font-size="19" font-weight="500">Overlap screening</text>
 <text x="154" y="181" text-anchor="middle" fill="#172e35" font-size="19" font-weight="500">Training-only BPE</text>
-<text x="154" y="211" text-anchor="middle" fill="#172e35" font-size="19" font-weight="500">One crop per story</text>
+<text x="154" y="211" text-anchor="middle" fill="#172e35" font-size="19" font-weight="500">One crop per draw</text>
 <text x="154" y="241" text-anchor="middle" fill="#172e35" font-size="19" font-weight="500">Shared seed order</text>
 <path d="M281 170 H305 V96 H336" stroke="#007b73" fill="none" stroke-width="2" class="flow"/>
 <rect x="336" y="63" rx="10" width="363" height="65" fill="white" stroke="#007b73" stroke-width="1.5"/>
@@ -46,5 +46,5 @@
 <rect x="1127" y="132" rx="4" width="19" height="30" fill="#fff" stroke="#6751ae" stroke-width="1.5"/>
 <text x="964" y="199" text-anchor="middle" fill="#172e35" font-size="19" font-weight="500">Score one true token, then reveal it.</text>
 <text x="964" y="234" text-anchor="middle" fill="#172e35" font-size="19" font-weight="500">Pair losses by document and seed.</text>
-<text x="30" y="337" text-anchor="start" fill="#172e35" font-size="21" font-weight="600">Shared design   /   45 schedules   ·   three seeds   ·   five residual paths   ·   one tokenizer</text>
+<text x="30" y="337" text-anchor="start" fill="#172e35" font-size="21" font-weight="600">Shared design   /   45 runs   ·   3 seeds   ·   5 residual designs   ·   one tokenizer</text>
 </svg>

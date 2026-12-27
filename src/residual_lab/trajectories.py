@@ -91,10 +91,11 @@ def publish_trajectories(data, directory):
         dict(split="validation", tokens_per_update=TOKENS, groups=groups),
     )
     deferred = any(r["stage"] == "postponed" for r in data["runs"])
+    included = sum(len(group["methods"]) for group in groups)
     scope_note = (
         "Postponed runs are excluded under the [amended scope](amendments.md#evaluation-after-t24). "
         if deferred
-        else f"All {len(data['runs'])} completed runs across both waves are included. "
+        else f"The comparison includes {included} of {len(data['runs'])} planned runs. "
     )
     sections = [
         "# How did the gains change during training?",

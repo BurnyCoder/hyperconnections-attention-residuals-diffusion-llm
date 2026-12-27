@@ -207,7 +207,7 @@ def matrix(data):
                 fmt(r["projected_min"], 1),
                 r["eval_minutes"],
                 f"{minutes:.1f} / {minutes / 60:.2f}",
-                f"{r['micro']} × {64 // r['micro']}",
+                f"{r['micro']} × {STUDY["windows_per_update"] // r['micro']}",
                 r["vram_gib"],
                 r["extras"] or "—",
                 measured(r["hours"] * 3600 if r["hours"] is not None else None),
@@ -373,7 +373,7 @@ Status **{r["stage"]}** · [{data["sizes"][r["residual"]]:,} parameters](../../p
 
 {observation}
 
-The microbatch contains {r["micro"]} windows, accumulated {64 // r["micro"]} times. Within a seed and objective the backbone, learning-rate schedule and source crops are matched. Parameter counts and compute can differ. The comparison uses one training recipe per design. The [methods review](../../standardized-methods-review.md) explains the objectives.
+The microbatch contains {r["micro"]} windows, accumulated {STUDY["windows_per_update"] // r["micro"]} times. Within a seed and objective the backbone, learning-rate schedule and source crops are matched. Parameter counts and compute can differ. The comparison uses one training recipe per design. The [methods review](../../standardized-methods-review.md) explains the objectives.
 
 {detail}
 
@@ -461,6 +461,7 @@ def generate():
     from .readme import guide, publish_readme
     from .review import cpu_note, review
     from .seed_plot import seed_markdown
+    from .window_scope import publish as publish_windows
 
     capture()
     data = inventory()
@@ -470,6 +471,8 @@ def generate():
     validation_report(data)
     diagnostics(data)
     publish_endpoints(data)
+    if data["evaluated"] == len(RUNS):
+        publish_windows()
     data["target_overlap"] = publish_exposure()
     publish_structure()
     draw()
@@ -552,7 +555,7 @@ def generate():
                 [
                     r["id"],
                     f"{r['parameters']:,}",
-                    r["step"] * 8192,
+                    r["step"] * STUDY["context"] * STUDY["windows_per_update"],
                     r["processed"],
                     r["targets"],
                     fmt(r["tps_seconds"] / 60, 2),
@@ -595,7 +598,7 @@ One local GPU. Cloud rental is $0. Electricity and network costs are unmeasured.
 
 {outlook(data)}## Processed examples and elapsed time
 
-Update time covers synchronized optimizer steps. Active time includes validation and checkpoint intervals on the retained trajectory. Wall time runs from the initial training state to final weight export, including interruptions. It excludes initial construction, final archiving, diagnostics and publication. Block diffusion processes clean and noisy copies of the same source. Only corrupted positions supply diffusion targets. See [interruption records](amendments.md).
+Update time covers synchronized optimizer steps. Active time includes validation and earlier checkpoint saves on the retained trajectory. The timer stops before the last checkpoint save. Wall time runs from the initial training state to final weight export, including interruptions. It excludes initial construction, final archiving, diagnostics and publication. Block diffusion processes clean and noisy copies of the same source. Only corrupted positions supply diffusion targets. See [interruption records](amendments.md).
 
 {work}
 

@@ -6,7 +6,7 @@ https://docs.python.org/3/library/itertools.html#itertools.batched
 """
 
 from itertools import batched
-from math import fsum, isclose
+from math import fsum, isclose, isfinite
 
 from .context import read, write
 from .integrity import records
@@ -48,13 +48,15 @@ def measure(job, rows):
     calls = []
     for group in batched(rows, job["batch"], strict=True):
         first = group[0]
-        if first["rep"] < 0:
-            continue
         if any(any(r[key] != first[key] for key in ("rep", "batch_s", "sensors")) for r in group):
             raise ValueError("Inconsistent telemetry within a batch")
+        if first["rep"] < 0:
+            continue
+        if not isfinite(first["batch_s"]) or first["batch_s"] <= 0:
+            raise ValueError("Invalid timed batch duration")
         calls.append((first["batch_s"], first["sensors"]))
     seconds = fsum(t for t, _ in calls)
-    if len(calls) * job["batch"] != job["samples"] or not isclose(seconds, job["elapsed_s"]):
+    if not calls or len(calls) * job["batch"] != job["samples"] or not isclose(seconds, job["elapsed_s"]):
         raise ValueError("Generation time or batch count changed")
 
     def average(key):
@@ -135,10 +137,13 @@ def publish(data, root):
     data["inference"]["wh"] = wh
     data["inference"]["seconds"] = seconds
     write(root / "results/inference-resources.json", dict(runs=raw, seconds=seconds, wh=wh))
+    jobs = [job for run in raw.values() for job in run["jobs"]]
+    reused = sum(job["readings"] < job["calls"] for job in jobs)
     return (
         "### Generation by policy and batch size\n\n"
-        "Readings counts distinct sensor timestamps within each job. Several batches can share a "
-        "[sensor reading](../src/residual_lab/state.py). The "
+        "Readings counts distinct sensor timestamps within each job. "
+        f"In {reused} of {len(jobs)} jobs, multiple batches shared a "
+        "[sensor timestamp](../src/residual_lab/state.py). The "
         "[device power estimate](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) "
         "averages over roughly one second on this hardware. Short jobs can inherit samples from warmup. "
         "Multiply power by the batch duration and divide by 3,600 to estimate watt-hours. Repeated samples "
