@@ -79,8 +79,8 @@ def poster(data, tall):
         else "Can earlier layers help fill missing words?"
     )
     decision = (
-        "<p class='decision'><b>mHC alone trained faster.</b> Neither diffusion loss advantage over the hybrid "
-        "was significant after Holm correction or across training seeds.</p>"
+        "<p class='decision'><b>mHC alone trained faster.</b> Neither loss gap with the hybrid "
+        "passed the Holm-adjusted document test or the seed sign test.</p>"
         if view
         else ""
     )

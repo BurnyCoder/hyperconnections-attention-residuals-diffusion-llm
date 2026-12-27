@@ -330,11 +330,11 @@ def publish_resources(data, directory):
             f"over {len(gaps)} consecutive pairs of completed runs (range {min(gaps):.2f}–{max(gaps):.2f} min). "
             "These intervals can include validation controls, held-out evaluation, publication, setup, review and other delays. "
             "We subtract the two UTC timestamps in adjacent [training records](../results/) and use the "
-            "[median](https://docs.python.org/3/library/statistics.html#statistics.median) as a typical gap. "
+            "[median](https://docs.python.org/3/library/statistics.html#statistics.median) as a typical gap."
         )
         if info["hours_left"]:
             elapsed += (
-                f"Adding {len(info['hours_left']) - 1} such gaps to remaining active training gives "
+                f" Adding {len(info['hours_left']) - 1} such gaps to remaining active training gives "
                 f"**{info['queue_hours']:.2f} hours to the last export** assuming immediate work on the first "
                 "unfinished run. This scenario excludes new interruptions, final release and held-out work."
             )

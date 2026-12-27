@@ -99,6 +99,10 @@ All training has random seeds fixed by [config/runs.csv](../config/runs.csv). `T
 
 ## Reading the evidence
 
+The [test coordinates](../results/data/test.json) specify one fixed window per selected story. Add the window length in [study.json](../config/study.json) to each offset and compare it with `doc_tokens` to identify continuations that reach the final document token. The [boundary report](../reports/window-scope.md) gives both groups and their paired estimates. The registered comparison uses the full panel.
+
+Run `uv run --frozen python -m pytest -q tests/test_window_scope.py tests/test_audit_sensitivity.py` to check the split and how the [web subset analysis](../reports/audit-sensitivity.md) identifies bootstrap intervals containing zero. See the [CPU verification commands](../reports/reviews/independent-audit.md#reproduce-the-checks) for the separate calculations from archived scores, the required local arrays and replay of the frozen checkpoints.
+
 The [independent contrast test](../tests/test_heldout_reproduction.py) reconstructs all paired story and web effects from the public compressed token records using bootstrap counts. Run `uv run pytest -q tests/test_heldout_reproduction.py` from a checkout. It needs no GPU, private data or model calls. The [exact overlap check](../reports/training-exposure.md#exact-continuation-overlap) uses the prepared local data. Run `uv run python -m residual_lab.target_overlap` to scan all eligible positions in each active seed’s training windows. This extra check followed the first test results and affects no scores.
 
 The [first evaluation](../reports/amendments.md#evaluation-after-t24) covered every row through T24. The [initial freeze](../results/frozen-checkpoints.json) and [first results](../results/first-wave/analysis.json) remain available. The [continuation](../reports/amendments.md#completing-the-registered-matrix-after-seeing-test-scores) covers exactly the remaining rows of the registered matrix. It reuses the known panels and provides a check across seeds.

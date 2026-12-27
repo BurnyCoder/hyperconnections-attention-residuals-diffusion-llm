@@ -6,12 +6,12 @@ from .context import RESULTS, RUNS, STUDY, read, write
 
 TITLE = "Diffusion LLM + mHC + Attention Residuals"
 LEAD = (
-    "Can we improve text prediction by combining all three? Earlier work reports gains for two pairs, "
-    "one using mHC-lite. For diffusion with depth attention, we found a related model but no controlled held-out gain."
+    "Does combining all three improve prediction? Qin reports a gain from adding mHC to AR with AttnRes. "
+    "Alimaskina tests mHC-lite in masked diffusion. Kairos reports training loss for a related denoiser."
 )
 KEY = (
-    "Diffusion switches between full-sequence masked diffusion (Yes) and autoregressive next-token prediction (AR, No). "
-    "mHC means manifold-constrained hyper-connections. AttnRes means Block Attention Residuals."
+    "The flags describe our runs. Yes in the first column means full-sequence masked diffusion. No means "
+    "autoregressive prediction (AR). mHC means manifold-constrained hyper-connections. AttnRes means Block Attention Residuals."
 )
 LIMIT = (
     "Compare numbers only within a source and metric. The earlier losses come from different corpora, "
@@ -27,7 +27,8 @@ def combinations():
     q, a, k = data["qin"], data["alimaskina"], data["kairos"]
     p = q["values"]
     d = a["values"]
-    assert len(set(k["values"].values())) == 1
+    if set(k["values"]) != {"4", "8", "16"} or len(set(k["values"].values())) != 1:
+        raise ValueError("Check Kairos Table 4 before describing equal minima for these three block sizes")
     small = k["values"]["4"]
     evidence = [
         ("ar", "standard", "AR baseline", q, "Qin", f"Pile loss {p['standard']:.3f}."),
@@ -37,7 +38,7 @@ def combinations():
             "Masked diffusion",
             a,
             "Alimaskina",
-            f"FineWeb-Edu validation reconstruction loss {d['standard']:.4f}.",
+            f"FineWeb-Edu validation reconstruction cross-entropy {d['standard']:.4f}.",
         ),
         (
             "ar",
@@ -69,7 +70,7 @@ def combinations():
             "Diffusion + mHC",
             a,
             "Alimaskina",
-            f"Four-stream mHC-lite reduced reconstruction loss from {d['standard']:.4f} to {d['mhc_lite_four']:.4f}. The mixer differs.",
+            f"Four-stream mHC-lite reduced reconstruction cross-entropy from {d['standard']:.4f} to {d['mhc_lite_four']:.4f}. The mixer differs.",
         ),
         (
             "masked",
@@ -77,7 +78,7 @@ def combinations():
             "Diffusion + AttnRes",
             k,
             "Kairos",
-            f"A related denoiser reached {small:.3f} training loss at all three block sizes. No held-out gain was established.",
+            f"Minimum training loss {small:.3f} at three sizes with identical grouping. No held-out gain established.",
         ),
         (
             "masked",
@@ -85,7 +86,7 @@ def combinations():
             "All three",
             {"url": SOURCE},
             "Review",
-            "Our search found no verified text diffusion experiment combining both residual methods. This is our main test.",
+            "We found no verified prior test of this direct sum in masked text diffusion. This is our main test.",
         ),
     ]
     rows = []
@@ -171,12 +172,12 @@ def publish_table(root):
 
 ## Evidence boundaries
 
-For the four autoregressive cells see [Qin et al., Table 2]({sources["qin"]["url"]}). The direct sum and MSAR are separate rows in that paper. Earlier Pile scores apply to a 10B mixture-of-experts setting. They cannot forecast the effect size here.
+For the four autoregressive cells see [Qin et al., Table 2]({sources["qin"]["url"]}). The direct sum and MSAR are separate rows in that paper. Earlier Pile scores apply to a {sources["qin"]["model"]} (mixture-of-experts) model. The paper describes adding both reads at each layer. Adding the stream mean and depth read at the output is a [local choice](../src/residual_lab/model.py). These scores cannot forecast the effect size here.
 
-The diffusion baseline and four-stream reconstruction losses come from [Alimaskina et al., Appendix B, Table 4]({a["url"]}). Their [mHC-lite mixer]({a["implementation"]}) uses a mixture of permutations. Our four-stream method uses iterative Sinkhorn normalization.
+The diffusion baseline and four-stream reconstruction cross-entropies come from [Alimaskina et al., Appendix B, Table 4]({a["url"]}). The validation metric averages over corruption ratios. Their [mHC-lite mixer]({a["implementation"]}) uses a mixture of permutations. Our [four-stream method](../src/residual_lab/residuals.py) uses iterative Sinkhorn normalization. Our [continuation score](../src/residual_lab/score.py) conditions on a prefix and previously revealed reference tokens.
 
-[Kairos, Table 4]({k["url"]}) tested block sizes of {", ".join(k["values"])} in a four-layer model. Each size gave the same grouping. This did not compare the presence and absence of depth attention. A [related released checkpoint]({k["checkpoint"]}) documents training without a validation split.
+[Kairos, Table 4]({k["url"]}) tested block sizes of {", ".join(k["values"])} in a four-layer model on one sentence. Each size gave the same grouping. These single runs report minimum training loss without a control that disables depth attention. [Kairos §3.7](https://arxiv.org/pdf/2610.12495v1#page=6) corrupts text by random replacement. Our [masked objective](../src/residual_lab/objective.py) uses a dedicated mask symbol. A [separate released checkpoint]({k["checkpoint"]}) documents training without a validation split.
 
-The search covers papers and released text models through {sources["date_checked"]}. It cannot rule out unpublished work, different terminology or missed results. [Search notes](literature-review.md) · [Numeric source values](../results/literature/pairings.json) · [Preregistration](preregistration.md) · [Current scores](summary.md) · [All runs](../README.md#ordered-run-matrix)
+The source table records a check on {sources["date_checked"]}. The search cannot rule out unpublished work, different terminology or missed results. [Search notes and follow-ups](literature-review.md) · [Numeric source values](../results/literature/pairings.json) · [Preregistration](preregistration.md) · [Current scores](summary.md) · [All runs](../README.md#ordered-run-matrix)
 """
     save(root / "reports/combinations.md", detail)

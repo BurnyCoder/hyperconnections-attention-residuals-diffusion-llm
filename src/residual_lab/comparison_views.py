@@ -17,10 +17,10 @@ from .reports import HUB, pct, table
 
 NAMES = {**LABELS, "standard": "Plain", "hybrid": "Hybrid"}
 HEADLINE = (
-    "On TinyStories, **the hybrid (diffusion + mHC + AttnRes) beat plain diffusion and diffusion + AttnRes.** "
-    "In both diffusion variants, **mHC alone trained faster and scored slightly better than the hybrid.** "
+    "On TinyStories, **the hybrid (diffusion + mHC + AttnRes) had lower mean loss than plain diffusion or diffusion + AttnRes.** "
+    "In both diffusion variants, **mHC alone trained faster and had slightly lower mean loss than the hybrid.** "
     "Neither loss difference against mHC alone was statistically significant after correcting "
-    "for multiple comparisons."
+    "for multiple comparisons in the post hoc document tests."
 )
 
 
@@ -125,13 +125,13 @@ def results_opening(data, reports=""):
 
 
 def story_table(data, root=""):
-    """Show the same full sample window for all masked designs and both other hybrids."""
+    """Show the final prompt line and each sampled continuation for the same passage."""
     examples = read(ROOT / "docs/examples.json")
     story = examples["prompts"][0]
     groups = grouped(data)
     jobs = [groups[str(SEED), "masked"][design] for design in DESIGNS]
     jobs += [groups[str(SEED), f]["hybrid"] for f in ("block", "ar")]
-    rows = [["Original ending", story["reference"].strip()]]
+    rows = [["Reference continuation", story["reference"].strip()]]
     for job in jobs:
         run = job["id"]
         label = f"{LABELS[job['family']]} · {LABELS[job['residual']]}"
@@ -159,7 +159,7 @@ def probe_results():
                 row.append(f"{record[f'{task}.{control}']['both']:.1%}")
             rows.append(row)
     return dict(
-        columns=["Masked model", "Condition", "Recall", "Deduction", "Both locations present"], rows=rows
+        columns=["Masked model", "Condition", "Recall", "Deduction", "Both options present"], rows=rows
     )
 
 
@@ -189,7 +189,7 @@ def intervention_results():
         )
     return dict(
         intact=f"{record['intact']:.5f}",
-        columns=["Change to T01", "Loss", "Loss increase", "95% interval", "First choice correct"],
+        columns=["Change to T01", "Loss", "Loss increase", "95% interval", "Token accuracy"],
         rows=rows,
     )
 

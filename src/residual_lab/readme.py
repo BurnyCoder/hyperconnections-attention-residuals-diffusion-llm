@@ -19,6 +19,7 @@ from .review import cpu_note
 from .scope import included
 from .seed_plot import seed_markdown
 from .validation_effects import signed
+from .window_scope import scope_note
 
 
 def audit_summary_markdown(data, reports="reports/"):
@@ -65,7 +66,7 @@ def audit_summary_markdown(data, reports="reports/"):
         f"Maximum logit ranges were {sk['mhc_max_score_range']:.2f} ({sk['mhc_max_score_range_run']}) "
         f"and {sk['hybrid_max_score_range']:.2f} ({sk['hybrid_max_score_range_run']}). Both designs excluded "
         "mixers from weight decay. This comparison cannot determine its effect.\n"
-        f"- **Changing a fact.** When both locations appeared, the models strictly preferred the same "
+        f"- **Changing a fact.** When both candidate locations appeared, the models strictly preferred the same "
         f"answer when the target container changed in {ri['constant_choice_min_pct']:.1f}%–{ri['constant_choice_max_pct']:.1f}% "
         f"of pairs per checkpoint (mean {ri['constant_choice_mean_pct']:.1f}%). Intact prompts had "
         f"{ri['prompt_tokens']} tokens. Masked evaluation used {ri['masked_eval_tokens']} positions versus "
@@ -122,15 +123,16 @@ def render_markdown(data):
     t43_vram = runs_by_id["T43"]["vram"]
     t09_vram = runs_by_id["T09"]["vram"]
     t37_vram = runs_by_id["T37"]["vram"]
+    t38_vram = runs_by_id["T38"]["vram"]
     t01_vram = runs_by_id["T01"]["vram"]
     t08_vram = runs_by_id["T08"]["vram"]
     block_msar_vram_note = (
         f"reported lower peak tensor memory (`{t43_vram:.2f} GiB` vs. `{t09_vram:.2f} GiB`)—note, however, "
         f"that Block MSAR ({', '.join(audit.get('microbatch_8_runs', ['T43', 'T44', 'T45']))}) trained with "
         "microbatch `8 × 8` accumulation whereas all other 42 runs used `16 × 4`, so its peak tensor "
-        f"allocation is not directly equal-batch comparable (on Masked and AR at equal microbatch `16`, MSAR "
-        f"used `{t37_vram:.2f} GiB` vs. `{min(t01_vram, t08_vram):.2f}–{max(t01_vram, t08_vram):.2f} GiB` for the hybrid)"
-        if all(v is not None for v in (t43_vram, t09_vram, t37_vram, t01_vram, t08_vram))
+        f"allocation reflects both design and microbatch. In masked diffusion and AR with microbatch `16`, MSAR "
+        f"used `{t37_vram:.2f}` and `{t38_vram:.2f} GiB` respectively vs. `{min(t01_vram, t08_vram):.2f}–{max(t01_vram, t08_vram):.2f} GiB` for the hybrid"
+        if all(v is not None for v in (t43_vram, t09_vram, t37_vram, t38_vram, t01_vram, t08_vram))
         else "used less GPU memory"
     )
     expert_audit_para = (
@@ -169,6 +171,10 @@ def render_markdown(data):
         "PREFIX": str(STUDY["prefix"]),
         "TARGETS": str(STUDY["context"] - STUDY["prefix"]),
         "TEST": f"{STUDY['test']:,}",
+        "WINDOW_SCOPE": (
+            f"{scope_note()} [Window counts and exploratory split](reports/window-scope.md)"
+            if complete else ""
+        ),
         "RUNS": str(len(data["runs"])),
         "SOURCE_M": f"{data['plan']['common_tokens'] / 1e6:.1f}" if data.get("plan") else "pending",
         "WEB_N": f"{data['audit_sensitivity']['transfer_bytes']['documents_total']:,}" if audit else "pending",

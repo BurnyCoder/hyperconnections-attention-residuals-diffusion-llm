@@ -8,7 +8,7 @@ The hybrid gained more over plain residuals in masked diffusion than in autoregr
 
 Across 3 matched training seeds the exploratory 95% Student *t* interval was [-0.02577, +0.04873] with two-sided p = 0.316. Generalization to fresh runs remains uncertain. The [continuation](../amendments.md#completing-the-registered-matrix-after-seeing-test-scores) followed access to early test results. The masked hybrid also failed to beat both components on average. See the [statistical review](independent-statistics.md) for the secondary predictions, multiple comparisons and sensitivity assumptions.
 
-The [calculation from archived scores](../../scripts/check_statistics.py) checked 2,949,120 story and 1,474,560 web token scores, 1,837 intervals, 23,040 paired probes and 80,640 timed generations. [Counts and estimates](../../results/independent-audit/statistics.json) refer to stored observations. Timing was not benchmarked again.
+The [calculation from archived scores](../../scripts/check_statistics.py) checked 2,949,120 story and 1,474,560 web token scores, 2,050 intervals, 23,040 paired probes and 80,640 timed generations. [Counts and estimates](../../results/independent-audit/statistics.json) refer to stored observations. Timing was not benchmarked again.
 
 ## Fresh validation inference
 
@@ -27,6 +27,7 @@ The [hosted browser check](../../results/independent-audit/browser.json) separat
 
 ## Data, methods and limits
 
+- The [window analysis](../window-scope.md) separates continuations that reach the last document token from those that stop earlier. The [statistical checker](../../scripts/check_statistics.py) independently verifies all 48 exploratory group estimates and their document intervals. The [web subset correction](../audit-sensitivity.md#2-fineweb-edu-transfer-confounder-seen-bytes-prefix-unseen-bytes--clean-128-windows) uses actual bootstrap bounds to classify intervals.
 - The [data review](independent-data.md) traces source splits, training exposure and exact matches using the [panel reconstruction](../../scripts/check_data.py). Exact matching cannot exclude partial overlap or paraphrases. For container changes, [archived preferences](../../results/independent-audit/data.json) include 5,257 strict repeats, 431 strict switches and 72 pairs with a tie. Both answers were correct in 186 of 5,760 model–pair observations. The same prompts recur across checkpoints.
 - The [methods review](independent-methods.md) compares the objectives, masks, residual equations, normalization, interventions and scoring with primary sources. The [revised sensitivity analysis](../audit-sensitivity.md) uses the leave-one-out denominator and treats power calculations as scenarios. It cannot identify an optimizer or padding effect.
 - The [inventory check](../../scripts/check_release.py) covers 2,300 original paths, including 1,910 unchanged configuration, protocol and result files. It checks all 65 original figure paths, 22 inline README images and the video link across the README, summary and model card. The 43 older review files remain historical records and were excluded as evidence. File coverage is distinct from verification of every sentence, source or code path. External links can change.
