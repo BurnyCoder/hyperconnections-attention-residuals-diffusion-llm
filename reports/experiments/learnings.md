@@ -4,7 +4,7 @@
 
 ## Lessons across experiments
 
-The hybrid predicted unseen story endings better than standard residuals in 9 of 9 matched comparisons. Each comparison holds the training objective and seed fixed. Against mHC alone, the masked models changed rank across seeds. The masked gain exceeded the autoregressive gain on 3 of 3 matched seeds. In masked diffusion, combining the methods gave less than the sum of their separate gains on every matched seed. The autoregressive hybrid still had lower absolute loss on every matched seed. We resumed training after seeing the first test results and reused the same stories.
+The hybrid had lower held-out continuation loss than standard residuals in 9 of 9 matched comparisons. Each comparison holds the training objective and seed fixed. Against mHC alone, the masked models changed rank across seeds. The masked gain exceeded the autoregressive gain on 3 of 3 matched seeds. In masked diffusion, combining the methods gave less than the sum of their separate gains on every matched seed. The autoregressive hybrid still had lower absolute loss on every matched seed. We resumed training after seeing the first test results and reused the same stories.
 
 ![Masked minus autoregressive gain on validation and test by seed, with intervals for the mean](../../docs/figures/seed-gains.svg)
 

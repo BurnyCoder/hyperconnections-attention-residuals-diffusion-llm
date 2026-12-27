@@ -30,7 +30,7 @@
 <path d="M177 90 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="95" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">56.56</text>
 <text x="1041" y="269" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">134.2</text>
-<text x="610" y="296" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Million source tokens</text>
+<text x="610" y="296" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Million source tokens · axis limits set per panel</text>
 <path d="M177.00 245.90 L220.24 166.44 L263.43 150.41 L306.62 136.06 L349.81 132.16 L393.00 125.83 L436.24 122.70 L479.43 121.12 L522.62 115.56 L565.81 115.09 L609.00 112.97 L652.24 111.69 L695.43 110.07 L738.62 107.75 L781.81 106.60 L825.00 104.38 L868.24 102.50 L911.43 102.60 L954.62 102.70 L997.81 101.28 L1041.00 101.22" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="177.0" cy="245.89898771880598" r="3.8" fill="#b94d2c"/>
 <circle cx="220.2421875" cy="166.43599317951265" r="3.8" fill="#b94d2c"/>
@@ -158,7 +158,7 @@
 <path d="M177 326 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="331" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">60.33</text>
 <text x="1041" y="505" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">134.2</text>
-<text x="610" y="532" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Million source tokens</text>
+<text x="610" y="532" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Million source tokens · axis limits set per panel</text>
 <path d="M177.00 482.00 L220.24 397.35 L263.43 380.30 L306.62 368.78 L349.81 363.29 L393.00 356.66 L436.24 354.73 L479.43 353.12 L522.62 350.50 L565.81 348.86 L609.00 347.54 L652.24 345.11 L695.43 344.92 L738.62 342.49 L781.81 341.63 L825.00 340.06 L868.24 339.43 L911.43 338.42 L954.62 338.16 L997.81 337.53 L1041.00 336.21" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="177.0" cy="482.0" r="3.8" fill="#b94d2c"/>
 <circle cx="220.2421875" cy="397.3451914380464" r="3.8" fill="#b94d2c"/>
@@ -286,7 +286,7 @@
 <path d="M177 562 H1044" stroke="#e0e8e4" fill="none" stroke-width="1"/>
 <text x="165" y="567" text-anchor="end" fill="#172e35" font-size="14" font-weight="500">68.26</text>
 <text x="1041" y="741" text-anchor="middle" fill="#172e35" font-size="14" font-weight="500">134.2</text>
-<text x="610" y="768" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Million source tokens</text>
+<text x="610" y="768" text-anchor="middle" fill="#172e35" font-size="16" font-weight="500">Million source tokens · axis limits set per panel</text>
 <path d="M177.00 718.00 L220.24 617.26 L263.43 598.88 L306.62 592.52 L349.81 589.22 L393.00 587.24 L436.24 585.12 L479.43 583.36 L522.62 581.50 L565.81 581.89 L609.00 580.57 L652.24 578.76 L695.43 578.15 L738.62 577.00 L781.81 576.47 L825.00 576.03 L868.24 574.44 L911.43 573.99 L954.62 573.15 L997.81 573.52 L1041.00 572.93" stroke="#b94d2c" fill="none" stroke-width="2.5"/>
 <circle cx="177.0" cy="718.0" r="3.8" fill="#b94d2c"/>
 <circle cx="220.2421875" cy="617.2607058167108" r="3.8" fill="#b94d2c"/>

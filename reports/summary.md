@@ -1,6 +1,6 @@
 # Study summary
 
-On TinyStories, **the hybrid (diffusion + mHC + AttnRes) beat plain diffusion and diffusion + AttnRes.** In both diffusion variants, **mHC alone trained faster and scored slightly better than the hybrid.** Neither loss difference against mHC alone was statistically significant after correcting for multiple comparisons.
+On TinyStories, **the hybrid (diffusion + mHC + AttnRes) had lower mean loss than plain diffusion or diffusion + AttnRes.** In both diffusion variants, **mHC alone trained faster and had slightly lower mean loss than the hybrid.** Neither loss difference against mHC alone was statistically significant after correcting for multiple comparisons in the post hoc document tests.
 
 Diffusion fills gaps in text. [Manifold-constrained hyper-connections (mHC)](https://arxiv.org/abs/2512.24880) keep several states. [Block Attention Residuals (AttnRes)](https://arxiv.org/abs/2603.15031) retrieve earlier layers. The hybrid adds both signals.
 
@@ -16,7 +16,7 @@ Diffusion fills gaps in text. [Manifold-constrained hyper-connections (mHC)](htt
 
 ## Did combining all three beat the pairs?
 
-**On TinyStories, adding mHC to diffusion + AttnRes helped. Adding AttnRes to diffusion + mHC gave no statistically significant gain. Autoregressive mHC + AttnRes beat both diffusion hybrids.**
+**On TinyStories, adding mHC to diffusion + AttnRes helped. Adding AttnRes to diffusion + mHC gave slightly higher mean loss in both objectives. Neither gap passed Holm correction. Autoregressive mHC + AttnRes beat both diffusion hybrids.**
 
 Gain is pair loss minus hybrid loss in nats per token. Positive favors all three. We match the masked or block objective within diffusion. AR means autoregression.
 
@@ -26,9 +26,9 @@ Gain is pair loss minus hybrid loss in nats per token. Positive favors all three
 | Diffusion + AttnRes | +0.01088 | <0.001 | +0.02176 | <0.001 |
 | mHC + AttnRes (AR) | −0.61377 | <0.001 | −0.40117 | <0.001 |
 
-**Across stories.** With the trained models fixed, the gains over diffusion + AttnRes and the losses to the AR pair were statistically significant. The post hoc paired tests use 2,048 stories and a 0.05 threshold after Holm correction across all 12 story and web comparisons.
+**Across stories.** On TinyStories with fixed checkpoints, the gains over diffusion + AttnRes and the losses to the AR pair were statistically significant. The post hoc paired tests use 2,048 stories and a 0.05 threshold after Holm correction across all 12 story and web comparisons.
 
-**Across seeds.** No difference was statistically significant across training seeds. With 3 matched seeds, even 3 wins out of 3 give a two-sided exact sign-test p of 0.25. This small sample cannot establish equivalence.
+**Across seeds.** No exact seed sign test rejected equal win probabilities. With 3 matched seeds, even 3 wins out of 3 give a two-sided exact sign-test p of 0.25. This small sample cannot establish equivalence.
 
 **Transfer.** On FineWeb-Edu, the masked hybrid beat both diffusion pairs, gaining +0.03327 over mHC (2/3 seeds). The block hybrid had no significant gain over either pair.
 
@@ -44,13 +44,15 @@ With either diffusion objective, the hybrid beat AttnRes alone on every seed. Ag
 
 ## What did we measure?
 
-We show the first 96 tokens of a story and hide the next 32. A **token** can be a word, part of a word or punctuation. Before revealing each hidden token, we record the probability the model gave it. The score is the average negative log probability, in nats per token. A model can earn a better score even if its first choice stays the same.
+Only 71 of 2,048 test passages reach the story’s last token. The task measures continuation within a fixed window. [Window counts and exploratory split](../reports/window-scope.md)
+
+We select [one passage per story](../results/data/test.json), show its first 96 tokens and hide the next 32. The [passage](../src/residual_lab/corpus.py) can start or end within the story. A **token** can be a word, part of a word or punctuation. Before revealing each hidden token, we record the probability the model gave it. The score is the average negative log probability, in nats per token. A model can earn a better score even if its first choice stays the same.
 
 We also checked whether the results carried over to [educational web text](../README.md#held-out-gains-by-objective), whether predictions changed when we [changed a fact](../README.md#a-paired-example), and [how long a continuation took](../README.md#measured-held-out-evaluation-and-generation). The test stories were reused [after the first results became public](../README.md#run-order-and-data), which limits independent confirmation.
 
 ### See the predictions one token at a time
 
-![Five masked models score the same reference ending. Green marks a correct first choice, orange a miss. Each bar shows the probability assigned to the original token.](../docs/figures/next-token.gif)
+![Five masked models score the same reference continuation. Green marks a correct first choice, orange a miss. Each bar shows the probability assigned to the original token.](../docs/figures/next-token.gif)
 
 All five models chose “drum” first. None guessed “more” next. Later, the hybrid correctly guessed “a” where the standard model chose “Tim”. One token later, the standard model got “great” right and the hybrid guessed “loud”. Every model sees the **original** words up to that point. This is the first validation example, separate from the held-out test.
 
@@ -64,7 +66,7 @@ Here is the last line of the same prompt and the complete continuations for seed
 
 | Source | Next 32 tokens |
 | --- | --- |
-| Original ending | drum more. The bird sang louder, and they made a great song together. From that day on, Tim and the bird were best friends, and they played |
+| Reference continuation | drum more. The bird sang louder, and they made a great song together. From that day on, Tim and the bird were best friends, and they played |
 | [T01](../results/T01/validation/16384.json) Masked · Direct hybrid | drum again. From that day on, Tim and the bird played together, and they both laughed and had fun. And from that day on, Tim and the |
 | [T03](../results/T03/validation/16384.json) Masked · Standard | drum again. From that day on, Tim could listen to the bird, and he couldn't listen to his friends. The bird learned that even if the same |
 | [T07](../results/T07/validation/16384.json) Masked · mHC | drum again. From that day on, Tim and the bird played together, and they both laughed and had fun. And not that it was a big magic drum |
@@ -81,15 +83,15 @@ Now the two hybrids choose the blank they are most confident about before sampli
 
 ![All 32 generation steps for masked diffusion on the left and block diffusion on the right. In step two, one fills “all” and the other skips a blank to fill “day”.](../docs/figures/token-replay.svg)
 
-**Orange** marks the new choice. **Green** marks earlier choices. A **purple** tile belongs to a future block. Both models open with “drum all day long.” The masked model fills the “s” in “voices” on step 17 and waits until step 32 to add “voice”. Neither model saw the original ending. These are unedited samples from the first validation prompt.
+**Orange** marks the new choice. **Green** marks earlier choices. A **purple** tile belongs to a future block. Both models open with “drum all day long.” The masked model fills the “s” in “voices” on step 17 and waits until step 32 to add “voice”. Neither model saw the reference continuation. These are unedited samples from the first validation prompt.
 
 **[Play the side-by-side video](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/figures/token-replay.mp4)** · [Download the MP4](../docs/figures/token-replay.mp4) · [Pause or choose any step](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/#token-replay) · [All choices, probabilities and sentences](../reports/token-replay.md) · [Masked trace](../results/examples/T01-confidence1.json) · [Block trace](../results/examples/T09-confidence1.json) · [Reproduce both samples](../docs/guide.md#trace-a-masked-continuation)
 
 ### What if the model fills four blanks at once?
 
-![T01 starts with a masked ending to a story about Tim and a singing bird. It fills four positions at a time, sometimes skipping over blanks.](../docs/figures/denoising.svg)
+![T01 starts with a masked continuation of a passage about Tim and a singing bird. It fills four positions at a time, sometimes skipping over blanks.](../docs/figures/denoising.svg)
 
-The purple tiles show the original ending for comparison. The model sees only the prompt and 32 blanks. Each round it picks the four positions where it is most confident, then samples a token for each. **Orange** marks the new tokens. **Green** marks earlier choices.
+The purple tiles show the original continuation for comparison. The model starts with the prompt and 32 blanks. Each round it picks the four remaining blanks where it is most confident and samples one token per blank. The next round sees those sampled tokens. **Orange** marks the new tokens. **Green** marks earlier choices.
 
 This is the same validation prompt and a separate unedited sample from the masked hybrid. The model starts with “drum” but soon loses the thread of the story. Both illustrations use a different reveal order from the main scoring run.
 
@@ -129,15 +131,15 @@ In a standard Transformer, each layer adds its changes to a running representati
 
 Compare the paths for [standard residuals](../docs/figures/standard.svg), [mHC](../docs/figures/mhc.svg), [AttnRes](../docs/figures/attnres.svg) and [MSAR](../docs/figures/msar.svg). [Explore each layer](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/#design)
 
-[MDLM](https://arxiv.org/abs/2406.07524) denoises missing tokens with a bidirectional Transformer. [Block diffusion](https://arxiv.org/abs/2503.09573) works through neighboring groups of 16 tokens, conditioning each group on earlier clean groups. The autoregressive (AR) control predicts the next token from a causal prefix. We train all three from scratch. [The discrete mask objective](https://arxiv.org/pdf/2409.02908v6#page=4) averages within each positive mask count. [DUEL](https://arxiv.org/abs/2603.01367) justifies the common likelihood under the stated left-to-right reveal rule. Parallel decoding gets a separate score.
+[MDLM](https://arxiv.org/abs/2406.07524) denoises missing tokens with a bidirectional Transformer. Our [block diffusion](https://arxiv.org/abs/2503.09573) models condition each 16-token group on earlier clean groups. The autoregressive (AR) control predicts the next token from a causal prefix. We train all three from scratch. For diffusion we [sample a positive mask count uniformly](../src/residual_lab/objective.py) in each window or block, then mask that many positions uniformly. We [average the masked losses](https://arxiv.org/pdf/2409.02908v6#page=4) within each unit before averaging units. [DUEL](https://arxiv.org/html/2603.01367v3#S3) justifies the common continuation likelihood under the left-to-right reveal rule. [Confidence-based decoding](../src/residual_lab/evaluate.py) gets separate scores on a subset of the test passages.
 
 | Residual design | What a sublayer can read | Why test it? |
 | --- | --- | --- |
 | [Direct hybrid](https://arxiv.org/html/2610.13630v1#S4.SS4) | Sum of the stream read and the depth read | Main intervention |
-| [Block MSAR](https://arxiv.org/html/2610.13630v1#S3.SS3) | Four views of summed outputs from earlier layers | Alternative without persistent stream mixing |
+| [Block MSAR](https://arxiv.org/html/2610.13630v1#S3.SS3) | The first sublayer reads the embedding directly. Later ones use four views of the embedding and earlier output sums. | Alternative without persistent stream mixing |
 | Standard | One running sum | Reference for absolute benefit |
-| [Block AttnRes](https://arxiv.org/abs/2603.15031) | A learned weighted average across earlier layer groups | Is depth selection sufficient? |
-| [mHC](https://arxiv.org/abs/2512.24880) | Four persistent streams with iterative row and column normalization. [20-cycle column errors reach 1.0000; up to 12.9% > 0.1](../reports/audit-sensitivity.md#3-finite-20-cycle-sinkhorn-non-convergence-mhc-alone-vs-direct-hybrid). | Is stream routing sufficient? |
+| [Block AttnRes](https://arxiv.org/abs/2603.15031) | A learned weighted average of the embedding and completed or partial sums of sublayer outputs | Is depth selection sufficient? |
+| [mHC](https://arxiv.org/abs/2512.24880) | A gated sum of four persistent streams. Each transport cycle normalizes columns then rows. [20-cycle column errors reach 1.0000; up to 12.9% > 0.1](../reports/audit-sensitivity.md#3-finite-20-cycle-sinkhorn-non-convergence-mhc-alone-vs-direct-hybrid). | Is stream routing sufficient? |
 
 The direct combination is a published autoregressive ablation. [Alimaskina et al.](https://arxiv.org/abs/2610.18407) tested a related multi-stream architecture for denoising. Our contribution is a controlled comparison with the same held-out continuations. [Literature](../reports/literature-review.md) · [Existing results](../reports/state-of-the-art-review.md) · [Methods](../reports/standardized-methods-review.md) · [Exact architecture](../reports/architecture.md).
 
@@ -145,7 +147,7 @@ The direct combination is a published autoregressive ablation. [Alimaskina et al
 
 ![The study from screening through paired scoring](../docs/figures/pipeline.svg)
 
-The [data pipeline](../src/residual_lab/corpus.py) screens overlapping stories and builds a tokenizer on training text. For a given seed, every architecture gets the same story windows. [Training](../reports/preregistration.md) saves intermediate weights and validation predictions. We freeze the final weights before testing, then compare models on the same passages and archive their token probabilities. The [reproduction tests](../tests/test_heldout_reproduction.py) rebuild scores from those records.
+The [data pipeline](../src/residual_lab/corpus.py) screens overlapping stories and builds a tokenizer on screened training text. For a given seed, every architecture gets the same story windows. [Training](../src/residual_lab/train.py) saves recovery checkpoints and validation predictions. We freeze the final weights for each wave before testing that wave, then compare models on the same passages and archive the [reference-token log probabilities](../src/residual_lab/evaluate.py). The [reproduction tests](../tests/test_heldout_reproduction.py) rebuild scores from those records.
 
 The [pilot](../results/pilot/P01/timing.json) measured 166.2 ms at the 90th percentile. The [locked schedule](../results/schedule.json) uses 16,384 updates and 134,217,728 source tokens per run. The initial projection including overhead was 108.05 hours.
 
@@ -156,11 +158,11 @@ The [pilot](../results/pilot/P01/timing.json) measured 166.2 ms at the 90th perc
 | The bag was in the hall. The box was in the shed. Jo left the key in the **bag**. | The key was in the … | hall |
 | The bag was in the hall. The box was in the shed. Jo left the key in the **box**. | The key was in the … | shed |
 
-This is an illustration. The scored items use balanced alternatives and equal token lengths. Both answers must change correctly within a pair to get credit for that pair. The evaluation also removes the decisive fact and compares with random choices. [A prompt audit](../reports/reviews/06-reasoning-cues.md) found that some items can be answered by preferring the only candidate location in the story. We report the original combined score alongside the subset where both locations appear. These probes cannot establish broad reasoning ability.
+This is an illustration. In each [scored pair](../src/residual_lab/probes.py), the two prompts have equal token lengths, and the correct choice switches between two single-token locations. The [scorer](../src/residual_lab/evaluate.py) compares their log probabilities at the first answer position. Both choices must be strictly correct for the pair to earn credit. The evaluation also removes the decisive fact and compares with random choices. [A prompt audit](../reports/reviews/06-reasoning-cues.md) found that some items can be answered by preferring the only candidate location in the story. We report the original combined score alongside the subset where both candidate locations appear. These probes cannot establish broad reasoning ability.
 
 **How often did both answers change correctly?** Higher is better here. These are the masked models on seed 17. Recall asks for a stated location. Deduction connects an object to its container and then to a location. The last column isolates the deduction pairs where both possible locations appear.
 
-| Masked model | Condition | Recall | Deduction | Both locations present |
+| Masked model | Condition | Recall | Deduction | Both options present |
 | --- | --- | --- | --- | --- |
 | [T01](../results/T01/evaluation.json) Direct hybrid | Full story | 54.7% | 36.7% | 3.1% |
 | [T01](../results/T01/evaluation.json) Direct hybrid | Key fact removed | 0.0% | 0.0% | 0.0% |
@@ -170,7 +172,7 @@ This is an illustration. The scored items use balanced alternatives and equal to
 | [T05](../results/T05/evaluation.json) AttnRes | Full story | 55.5% | 33.6% | 2.3% |
 | [T37](../results/T37/evaluation.json) MSAR | Full story | 71.1% | 43.4% | 3.1% |
 
-The hybrid scored below the standard model on recall and slightly above it on deduction. When both locations appeared, every masked model on this seed scored below the random control. Across all 45 checkpoints, strict preferences for the same location on both prompts accounted for 84.4%–97.7% of pairs per checkpoint (mean 91.3%, including ties in the denominator). Intact prompts had 32 tokens. The masked input had 48 positions, compared with 128 in training. The experiment did not isolate length. Removing the key fact gives the same prompt with opposite correct answers, so a deterministic model must miss at least one. The random row uses the recorded independent guesses. [All seeds, controls and intervals](../reports/endpoints.md) · [Why the shortcut matters](../reports/reviews/06-reasoning-cues.md) · [Constant-choice audit](../reports/audit-sensitivity.md#4-reasoning-probe-constant-choice-invariance-deduction_container)
+The hybrid scored below the standard model on recall and slightly above it on deduction. When both candidate locations appeared, every masked model on this seed scored below the random control. Across all 45 checkpoints, strict preferences for the same location on both prompts accounted for 84.4%–97.7% of pairs per checkpoint (mean 91.3%, including ties in the denominator). Intact prompts had 32 tokens. The masked input had 48 positions, compared with 128 in training. The experiment did not isolate length. Removing the key fact gives the same prompt with opposite correct answers, so a deterministic model must miss at least one. The random rows reuse the same recorded coin draws across checkpoints. [All seeds, controls and intervals](../reports/endpoints.md) · [Why the shortcut matters](../reports/reviews/06-reasoning-cues.md) · [Constant-choice audit](../reports/audit-sensitivity.md#4-reasoning-probe-constant-choice-invariance-deduction_container)
 
 ### First three-way checkpoint on validation
 
@@ -178,7 +180,7 @@ The [first masked hybrid](../reports/reviews/07-T01.md) learned to continue stor
 
 With both paths intact, the masked hybrid scored **2.00299** nats per token on validation. Here we change one operation after training. Positive changes mean worse predictions. The intervals resample the same stories with the model weights fixed.
 
-| Change to T01 | Loss | Loss increase | 95% interval | First choice correct |
+| Change to T01 | Loss | Loss increase | 95% interval | Token accuracy |
 | --- | --- | --- | --- | --- |
 | Remove stream read | 7.15700 | +5.15401 | +5.04229 to +5.26859 | 5.3% |
 | Remove depth read | 3.33246 | +1.32947 | +1.28740 to +1.37307 | 32.9% |
@@ -242,7 +244,7 @@ The scheduled matrix is complete. These are proposals for a new study.
 
 ## Study progress
 
-**2026-12-27 21:54 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
+**2026-12-27 22:24 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
 
 All 45 scheduled runs are complete. No jobs or waiting time remain. The first 25 covered all of seed 17 and both diffusion objectives on seed 29. The final 20 completed autoregression on seed 29 and all of seed 43 with the same training schedule.
 
@@ -287,13 +289,13 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 ## Progress and key results
 
-**2026-12-27 21:54 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
+**2026-12-27 22:24 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
 
-**Test · In plain language** · On seeds 17, 29, 43, combining the two paths changed masked diffusion loss from 2.08164 to 2.04494 and autoregressive loss from 1.45639 to 1.43117 nats per token. Masked diffusion improved more, but the autoregressive hybrid still predicted the story endings better.
+**Test · In plain language** · On seeds 17, 29, 43, combining the two paths changed masked diffusion loss from 2.08164 to 2.04494 and autoregressive loss from 1.45639 to 1.43117 nats per token. Masked diffusion improved more, but the autoregressive hybrid still had lower continuation loss.
 
 **Held-out question** · Masked minus autoregressive hybrid gain on held-out stories was +0.01148 nats per token (paired 95% document interval +0.00700 to +0.01609). The registered rule gives “consistent positive”. The masked gain alone was +0.03670. The difference was closest to zero on seed 43 (+0.00019).
 
-**Test · Size of the difference** · Divide standard by hybrid perplexity in each family. Comparing those ratios for masked diffusion versus autoregression gives a relative difference of +1.15% (paired 95% document interval +0.70% to +1.62%). The preregistered practical reference is 1%.
+**Test · Size of the difference** · Within each seed, divide the standard-to-hybrid perplexity ratio for masked diffusion by that for autoregression. The geometric mean across seeds differs from one by +1.15% (paired 95% document interval +0.70% to +1.62%). The preregistered practical reference is 1%.
 
 **Test · How to read the results** · Lower loss in nats per token means more probability on the real continuation. The next comparisons use held-out TinyStories. Parentheses give paired 95% document intervals at fixed weights. A range spanning zero leaves the direction uncertain. Check the seeds for each comparison. Secondary intervals are descriptive.
 
@@ -307,7 +309,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 **Test · FineWeb-Edu** · Positive favors the second design. Masked diffusion (seeds 17, 29, 43), standard − hybrid +0.16196, mHC − hybrid +0.03327 (mean ranking reversed from stories) (ranking changed across seeds), AttnRes − hybrid +0.08671, hybrid − MSAR −0.04922 (ranking changed across seeds). Block diffusion (seeds 17, 29, 43), standard − hybrid +0.04656, mHC − hybrid −0.00192 (ranking changed across seeds), AttnRes − hybrid +0.01205 (ranking changed across seeds), hybrid − MSAR −0.07511. Autoregression (seeds 17, 29, 43), standard − hybrid +0.12290, mHC − hybrid +0.00229 (ranking changed across seeds), AttnRes − hybrid +0.06469, hybrid − MSAR +0.09663.
 
-**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. The pooled deduction controls scored 21.1% with independent guesses and 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. These prompts cannot establish general reasoning ability.
+**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. These prompts cannot establish general reasoning ability.
 
 **Test · Faster generation** · At batch size one, revealing four high-confidence positions per pass produced 3.13× to 3.99× as many tokens per second as revealing one. Reference loss rose for 30 of 30 diffusion models (change +0.78848 to +0.93979 nats per token on the fixed timing subset). The main score always reveals one position at a time from left to right.
 
@@ -315,11 +317,11 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 **What we see on validation** · On seeds 17, 29, 43, the masked hybrid had lower average loss on the reference continuations compared with the standard masked model. It processed 27% as many source tokens per second as that baseline during training updates. Whether it improved on mHC alone remains unclear. The combined gain fell short of adding the two separate gains.
 
-**Published weights** · Replayed 45 of 45 trained checkpoints from Hugging Face. First-batch validation scores, top predictions and sampled text matched exactly for 45 of 45 replays.
+**Published weights** · The original GPU check replayed 45 of 45 trained checkpoints from Hugging Face. First-batch validation scores, top predictions and sampled text matched exactly for 45 of 45 replays.
 
 **Browser verification** · Chromium and CPU PyTorch agreed on 135 of 135 top-token choices at the inspected positions. The generated tokens and reveal order matched in 45 of 45 greedy replies. This checks implementation agreement on a fixed prompt. It does not measure dialogue quality.
 
-**Training overlap** · A post hoc check found 0 exact matches for 3,328 complete 32-token endings from validation, story test and web text across 305,135,616 eligible training positions (seeds 17, 29, 43). Shorter phrases and paraphrases can still overlap.
+**Training overlap** · A post hoc check found 0 exact matches for 3,328 complete 32-token continuations from validation, story test and web text across 305,135,616 eligible training positions (seeds 17, 29, 43). Shorter phrases and paraphrases can still overlap.
 
 **Last completed training** · T30 (autoregression, mHC, seed 43) reached 1.39396 validation loss and 62.92% token accuracy in 31.6 active minutes. Updates averaged 92.3% GPU use and 0.87 CPU cores. Peaks in GiB were 0.87 for GPU tensors, 4.14 for the whole GPU, 0.93 for process RAM and 22.12 for system RAM.
 
@@ -397,20 +399,20 @@ The [pilot](../results/pilot/P01/timing.json) measured 166.2 ms at the 90th perc
 
 ## Diffusion LLM + mHC + Attention Residuals
 
-Can we improve text prediction by combining all three? Earlier work reports gains for two pairs, one using mHC-lite. For diffusion with depth attention, we found a related model but no controlled held-out gain.
+Does combining all three improve prediction? Qin reports a gain from adding mHC to AR with AttnRes. Alimaskina tests mHC-lite in masked diffusion. Kairos reports training loss for a related denoiser.
 
-Diffusion switches between full-sequence masked diffusion (Yes) and autoregressive next-token prediction (AR, No). mHC means manifold-constrained hyper-connections. AttnRes means Block Attention Residuals.
+The flags describe our runs. Yes in the first column means full-sequence masked diffusion. No means autoregressive prediction (AR). mHC means manifold-constrained hyper-connections. AttnRes means Block Attention Residuals.
 
 | Diffusion LM | mHC | AttnRes | Architecture | Earlier evidence · lower loss is better | Our runs |
 | :---: | :---: | :---: | --- | --- | --- |
 | No | No | No | AR baseline | Pile loss 1.898. [Qin](https://arxiv.org/html/2610.13630v1#S4.SS4) | T02, T14, T26 |
-| **Yes** | No | No | Masked diffusion | FineWeb-Edu validation reconstruction loss 3.6055. [Alimaskina](https://arxiv.org/html/2610.18407v1#A2) | T03, T15, T27 |
+| **Yes** | No | No | Masked diffusion | FineWeb-Edu validation reconstruction cross-entropy 3.6055. [Alimaskina](https://arxiv.org/html/2610.18407v1#A2) | T03, T15, T27 |
 | No | **Yes** | No | AR + mHC | Pile loss 1.871 vs 1.898 for standard residuals. [Qin](https://arxiv.org/html/2610.13630v1#S4.SS4) | T06, T18, T30 |
 | No | No | **Yes** | AR + AttnRes | Pile loss 1.867 vs 1.898 for standard residuals. [Qin](https://arxiv.org/html/2610.13630v1#S4.SS4) | T04, T16, T28 |
 | No | **Yes** | **Yes** | mHC + AttnRes | Direct sum achieved 1.861 Pile loss vs 1.867 for AttnRes alone. [Qin](https://arxiv.org/html/2610.13630v1#S4.SS4) | T08, T20, T32 |
-| **Yes** | **Yes** | No | Diffusion + mHC | Four-stream mHC-lite reduced reconstruction loss from 3.6055 to 3.5422. The mixer differs. [Alimaskina](https://arxiv.org/html/2610.18407v1#A2) | T07, T19, T31 |
-| **Yes** | No | **Yes** | Diffusion + AttnRes | A related denoiser reached 0.386 training loss at all three block sizes. No held-out gain was established. [Kairos](https://arxiv.org/html/2610.12495v1#S5.SS1) | T05, T17, T29 |
-| **Yes** | **Yes** | **Yes** | **All three** | Our search found no verified text diffusion experiment combining both residual methods. This is our main test. [Review](https://github.com/BurnyCoder/hyperconnections-attention-residuals-diffusion-llm/blob/main/reports/literature-review.md) | **T01, T13, T25** |
+| **Yes** | **Yes** | No | Diffusion + mHC | Four-stream mHC-lite reduced reconstruction cross-entropy from 3.6055 to 3.5422. The mixer differs. [Alimaskina](https://arxiv.org/html/2610.18407v1#A2) | T07, T19, T31 |
+| **Yes** | No | **Yes** | Diffusion + AttnRes | Minimum training loss 0.386 at three sizes with identical grouping. No held-out gain established. [Kairos](https://arxiv.org/html/2610.12495v1#S5.SS1) | T05, T17, T29 |
+| **Yes** | **Yes** | **Yes** | **All three** | We found no verified prior test of this direct sum in masked text diffusion. This is our main test. [Review](https://github.com/BurnyCoder/hyperconnections-attention-residuals-diffusion-llm/blob/main/reports/literature-review.md) | **T01, T13, T25** |
 
 Compare numbers only within a source and metric. The earlier losses come from different corpora, scales and objectives. Run IDs follow seeds 17, 29 and 43. Block diffusion and Multi-Stream Attention Residuals (MSAR) are separate extensions.
 
@@ -444,7 +446,7 @@ The resumed runs completed seed 29 autoregression and all of seed 43. Training h
 
 ### What did the hybrid gain and cost?
 
-Arrows go from standard (B) to hybrid (J). Positive B − J means lower TinyStories test loss in nats per token. Active minutes include validation and checkpointing. Batch rates are total tokens/s for left-to-right GPU generation. Browser chat runs on the CPU. Timing depends on implementation, order and machine load.
+Arrows go from standard (B) to hybrid (J). Positive B − J means lower TinyStories test loss in nats per token. Minutes include validation and earlier saves, excluding final save and export. Batch rates are total tokens/s for left-to-right GPU generation. Browser chat runs on the CPU. Timing depends on implementation, order and machine load.
 
 | Family | Seed | B → J | Loss B | Loss J | Gain | Train min | Batch 1 | Batch 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -460,7 +462,7 @@ Arrows go from standard (B) to hybrid (J). Positive B − J means lower TinyStor
 
 ### Measured training time, hardware and energy
 
-Minutes include validation and checkpointing during active training. An asterisk marks a saved partial run. GPU use and CPU cores are time averages during updates. Memory columns are peaks in GiB. VRAM covers allocated tensors and Device covers the whole GPU. Block MSAR runs (T43, T44, T45) trained with microbatch 8 × 8 accumulation (same 64-crop batch), whereas all other 42 runs used 16 × 4; peak VRAM scales with microbatch size and is not equal-batch comparable across those two settings. RSS sums resident memory for the training process and its children. The process can retain memory from earlier runs, so RSS cannot isolate the RAM required by a model. RAM covers the whole computer. GPU Wh estimates whole-device watt-hours during optimizer updates. It includes other GPU work and excludes CPU power, validation and idle time. A dash means no reading.
+Active minutes include validation and earlier saves, excluding final save and export. An asterisk marks a saved partial run. GPU use and CPU cores are duration-weighted readings during updates. Memory is in GiB. VRAM tracks peak tensor allocation. Device tracks sampled peak GPU memory. Block MSAR runs (T43, T44, T45) trained with microbatch 8 × 8 accumulation (same 64-crop batch), whereas all other 42 runs used 16 × 4. Microbatch size can affect peak VRAM. RSS tracks peak sampled resident memory for the training process and its children. The process can retain memory from earlier runs, so RSS cannot isolate the RAM required by a model. RAM tracks sampled peak system use. GPU Wh estimates whole-device watt-hours during optimizer updates. Readings can include other GPU work and activity just before updates. CPU power is excluded. A dash means no reading.
 
 | Run | Seed | Family | Design | Min | GPU % | VRAM | Device | Cores | RSS | RAM | GPU Wh |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

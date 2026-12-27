@@ -1,6 +1,6 @@
 # Time and GPU energy
 
-Snapshot 2026-12-27T21:54:12.927+00:00. The [ordered matrix](../README.md#ordered-run-matrix) includes the [continuation](amendments.md#completing-the-registered-matrix-after-seeing-test-scores) after the first held-out analysis. Forecasts include all unfinished jobs. The [live monitor](http://127.0.0.1:8765/#monitor) may be ahead of this record.
+Snapshot 2026-12-27T22:24:27.992+00:00. The [ordered matrix](../README.md#ordered-run-matrix) includes the [continuation](amendments.md#completing-the-registered-matrix-after-seeing-test-scores) after the first held-out analysis. Forecasts include all unfinished jobs. The [live monitor](http://127.0.0.1:8765/#monitor) may be ahead of this record.
 
 ### Remaining training by seed
 
@@ -16,7 +16,7 @@ Completed models used **30.59 active training hours**. The first estimate below 
 * **0.00 training hours remaining using the pilot for unmeasured designs.** The [progress ledger](progress.md) substitutes only fully measured runs of the same objective and residual design. Both projections scale partial training by the fraction left and assume comparable load. They are scenarios, not confidence bounds.
 * **0.00 hours of held-out evaluation allowance left.** This is the sum of the [planned evaluation times](../config/runs.csv) of models without completed evaluations. It includes a full allowance for any evaluation in progress. The test clock is separate from training.
 
-The median gap between a weight export and the next training start was **2.84 minutes** over 44 consecutive pairs of completed runs (range 1.48–114.93 min). These intervals can include validation controls, publication, setup, review and other delays. We subtract the two UTC timestamps in adjacent [training records](../results/) and use the [median](https://docs.python.org/3/library/statistics.html#statistics.median) as a typical gap. 
+The median gap between a weight export and the next training start was **2.84 minutes** over 44 consecutive pairs of completed runs (range 1.48–114.93 min). These intervals can include validation controls, held-out evaluation, publication, setup, review and other delays. We subtract the two UTC timestamps in adjacent [training records](../results/) and use the [median](https://docs.python.org/3/library/statistics.html#statistics.median) as a typical gap.
 
 ## Measured evaluation time
 
@@ -28,7 +28,7 @@ Each [evaluation](../src/residual_lab/evaluate.py) records elapsed [seconds](htt
 
 
 
-Local GPU, no cloud rental. Estimated whole-device energy during synchronized optimizer updates is **1.6381 kWh**, covering 45 of 45 completed models. No electricity tariff is assumed. The estimate can include unrelated GPU activity. It excludes CPU and other system power, validation, idle time, discarded updates, checkpoint I/O and publication. It cannot determine a household electricity bill or the energy attributable solely to this project.
+Local GPU, no cloud rental. Estimated whole-device energy during synchronized optimizer updates is **1.6381 kWh**, covering 45 of 45 completed models. No electricity tariff is assumed. The estimate excludes CPU and other system power. We omit time spent on validation, idle periods, discarded updates, checkpoint I/O and publication, but power readings can reflect previous or unrelated GPU activity. The estimate cannot determine a household electricity bill or the energy attributable solely to this project.
 
 We multiply the [duration-weighted mean power](../src/residual_lab/train.py) in watts by each completed run’s synchronized update seconds, sum, and divide by 3,600,000 to convert to [kWh](https://www.eia.gov/energyexplained/electricity/measuring-electricity.php). The [sensor](../src/residual_lab/state.py) uses [NVML device power](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html), sampled at most once per second during ordinary training and reused across intervening updates. This is a sampled approximation. Missing readings do not enter the mean. Jobs without power data contribute no estimate.
 
@@ -44,7 +44,7 @@ The resumed runs completed seed 29 autoregression and all of seed 43. Training h
 
 ### What did the hybrid gain and cost?
 
-Arrows go from standard (B) to hybrid (J). Positive B − J means lower TinyStories test loss in nats per token. Active minutes include validation and checkpointing. Batch rates are total tokens/s for left-to-right GPU generation. Browser chat runs on the CPU. Timing depends on implementation, order and machine load.
+Arrows go from standard (B) to hybrid (J). Positive B − J means lower TinyStories test loss in nats per token. Minutes include validation and earlier saves, excluding final save and export. Batch rates are total tokens/s for left-to-right GPU generation. Browser chat runs on the CPU. Timing depends on implementation, order and machine load.
 
 | Family | Seed | B → J | Loss B | Loss J | Gain | Train min | Batch 1 | Batch 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ Arrows go from standard (B) to hybrid (J). Positive B − J means lower TinyStor
 
 ### Measured training time, hardware and energy
 
-Minutes include validation and checkpointing during active training. An asterisk marks a saved partial run. GPU use and CPU cores are time averages during updates. Memory columns are peaks in GiB. VRAM covers allocated tensors and Device covers the whole GPU. Block MSAR runs (T43, T44, T45) trained with microbatch 8 × 8 accumulation (same 64-crop batch), whereas all other 42 runs used 16 × 4; peak VRAM scales with microbatch size and is not equal-batch comparable across those two settings. RSS sums resident memory for the training process and its children. The process can retain memory from earlier runs, so RSS cannot isolate the RAM required by a model. RAM covers the whole computer. GPU Wh estimates whole-device watt-hours during optimizer updates. It includes other GPU work and excludes CPU power, validation and idle time. A dash means no reading.
+Active minutes include validation and earlier saves, excluding final save and export. An asterisk marks a saved partial run. GPU use and CPU cores are duration-weighted readings during updates. Memory is in GiB. VRAM tracks peak tensor allocation. Device tracks sampled peak GPU memory. Block MSAR runs (T43, T44, T45) trained with microbatch 8 × 8 accumulation (same 64-crop batch), whereas all other 42 runs used 16 × 4. Microbatch size can affect peak VRAM. RSS tracks peak sampled resident memory for the training process and its children. The process can retain memory from earlier runs, so RSS cannot isolate the RAM required by a model. RAM tracks sampled peak system use. GPU Wh estimates whole-device watt-hours during optimizer updates. Readings can include other GPU work and activity just before updates. CPU power is excluded. A dash means no reading.
 
 | Run | Seed | Family | Design | Min | GPU % | VRAM | Device | Cores | RSS | RAM | GPU Wh |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -164,7 +164,7 @@ Eval min covers evaluation after loading weights. Gen s counts only synchronized
 
 ### Generation by policy and batch size
 
-Readings counts distinct sensor timestamps within each job. Several batches can share a [sensor reading](../src/residual_lab/state.py). The [device power estimate](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) averages over roughly one second on this hardware. Short jobs can inherit samples from warmup. Multiply power by the batch duration and divide by 3,600 to estimate watt-hours. Repeated samples are not independent observations. Dashes mark unavailable readings. [Calculation](../src/residual_lab/inference_resources.py) · [Numeric record](../results/inference-resources.json) · [Synchronized speed and quality](endpoints.md)
+Readings counts distinct sensor timestamps within each job. In 210 of 210 jobs, multiple batches shared a [sensor timestamp](../src/residual_lab/state.py). The [device power estimate](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) averages over roughly one second on this hardware. Short jobs can inherit samples from warmup. Multiply power by the batch duration and divide by 3,600 to estimate watt-hours. Repeated samples are not independent observations. Dashes mark unavailable readings. [Calculation](../src/residual_lab/inference_resources.py) · [Numeric record](../results/inference-resources.json) · [Synchronized speed and quality](endpoints.md)
 
 | Run | Rule | Batch | Readings | Gen s | GPU % | VRAM | Reserved | Device | Cores | RSS | RAM | GPU Wh |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
