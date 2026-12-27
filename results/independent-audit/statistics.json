@@ -10,12 +10,13 @@
     "routing_effects": 24,
     "runs": 45,
     "web_byte_contrasts": 11,
+    "window_group_comparisons": 48,
     "heldout_contrasts": 72,
     "first_wave_contrasts": 72,
     "sensitivity_contrasts": 42,
     "validation_contrasts": 33,
     "post_hoc_document_tests": 12,
-    "paired_or_single_panel_intervals": 1837
+    "paired_or_single_panel_intervals": 2050
   },
   "distinct_prompts": {
     "recall": {

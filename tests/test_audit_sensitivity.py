@@ -48,6 +48,30 @@ def test_two_way_stats_separates_document_and_seed_variance():
     assert out["per_seed"]["43"]["spans_zero"] is True
 
 
+def test_missing_intervals_and_undefined_tests_are_not_classified():
+    """A missing interval cannot be classified by a different test."""
+    data = {s: np.arange(10, dtype=float) for s in (17, 29, 43)}
+    row = two_way_stats(data, include_per_seed_ci=False)
+    assert row["seeds_individually_significant"] is None
+    assert all(v["spans_zero"] is None for v in row["per_seed"].values())
+    assert row["p_seed"] is row["t_seed"] is row["seed_ci"] is None
+    fixed = two_way_stats({s: np.ones(10) for s in data})
+    assert fixed["p_doc"] is fixed["t_doc"] is None
+    assert fixed["skewness"] is fixed["excess_kurtosis"] is None
+    assert all(v["p_doc"] is None for v in fixed["per_seed"].values())
+
+
+def test_web_subset_interval_labels_use_the_actual_bootstrap_bounds():
+    """Check all per-seed classifications, including the smaller web subsets."""
+    for row in read(AUDIT_JSON)["transfer_bytes"]["contrasts"].values():
+        for group in row.values():
+            if not isinstance(group, dict) or "per_seed" not in group:
+                continue
+            for record in group["per_seed"].values():
+                lo, hi = record["ci"]
+                assert record["spans_zero"] == (lo <= 0 <= hi)
+
+
 def test_saved_audit_sensitivity_matches_frozen_archives():
     """Verify key audit metrics against results/audit-sensitivity.json and results/analysis.json."""
     audit = read(AUDIT_JSON)
