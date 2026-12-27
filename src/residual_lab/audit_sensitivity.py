@@ -35,7 +35,7 @@ from scipy import integrate, stats
 
 from .analysis import frozen_cells, interval
 from .art import LABELS
-from .context import HOME, RESULTS, ROOT, RUNS, STUDY, read, write
+from .context import HOME, RESULTS, RUNS, STUDY, read, write
 from .reports import REPORTS, save, table
 from .validation_effects import signed
 
@@ -234,11 +234,10 @@ def two_way_stats(seed_vectors, include_per_seed_ci=True):
     Local explanation:
         Given a mapping {seed: 1D array of paired document differences}, this
         function separates fixed-weights document uncertainty (SE_doc) from
-        training-seed uncertainty (SE_seed) and combines them via the standard
-        two-way crossed random-effects variance estimator for the grand mean:
-            Var_total = (MS_seed + MS_doc - MS_interaction) / (S * D)
-        clamped below at max(SE_seed^2, SE_doc^2) so sampling noise in MS_interaction
-        never understates either marginal variance component.
+        training-seed uncertainty (SE_seed). For a balanced crossed random-effects
+        model, the moment estimate is (MS_seed + MS_doc - MS_interaction) / (S * D).
+        We impose a study-specific lower bound of max(SE_seed^2, SE_doc^2).
+        This changes the estimate and does not guarantee confidence coverage.
     """
     seeds = list(seed_vectors)
     mat = np.stack([np.asarray(seed_vectors[s], np.float64) for s in seeds], axis=0)
@@ -262,7 +261,8 @@ def two_way_stats(seed_vectors, include_per_seed_ci=True):
     trim_1pct = float(stats.trim_mean(doc_means, 0.01)) if n_docs > 20 else grand
     trim_5pct = float(stats.trim_mean(doc_means, 0.05)) if n_docs > 20 else grand
     median_doc = float(np.median(doc_means))
-    max_doc_leverage = float(np.max(np.abs(doc_means - grand)) / n_docs) if n_docs > 0 else 0.0
+    # Exact maximum absolute change in the mean on deleting one document.
+    max_doc_leverage = float(np.max(np.abs(doc_means - grand)) / (n_docs - 1)) if n_docs > 1 else None
 
     # Vectorize pooled + per-seed 10,000-draw paired bootstrap intervals in one shared pass.
     if include_per_seed_ci:
@@ -667,16 +667,17 @@ def reasoning_invariance_audit():
     per_run = {}
     by_family = {"masked": [], "block": [], "ar": []}
     prompt_lens = set()
+    removed_lens = {"recall": set(), "deduction": set()}
     for run in RUNS:
         rid = run["id"]
         path = RESULTS / rid / "reasoning.jsonl.zst"
         if not path.exists():
             continue
         records = read_jsonl_zst(path)
-        if not prompt_lens:
-            for item in records:
-                for p in item["prompts"]:
-                    prompt_lens.add(len(tok.encode(p).ids))
+        for item in records:
+            removed_lens[item["task"]].add(len(tok.encode(item["removed"]).ids))
+            for prompt in item["prompts"]:
+                prompt_lens.add(len(tok.encode(prompt).ids))
         items = [r for r in records if r["task"] == "deduction" and r["change"] == "container"]
         same = both_ok = indiv_ok = second_loc_picks = total_prompts = 0
         for item in items:
@@ -730,23 +731,26 @@ def reasoning_invariance_audit():
             pair_accuracy_mean=mean(pairs),
         )
     all_rates = [x["constant_choice_rate"] for x in per_run.values()]
-    p_min = min(prompt_lens) if prompt_lens else 32
-    p_max = max(prompt_lens) if prompt_lens else 32
-    eval_len = p_max + 16
+    if len(prompt_lens) != 1 or any(len(lengths) != 1 for lengths in removed_lens.values()):
+        raise ValueError("Unexpected variation in reasoning prefix lengths within a condition")
+    removed_tokens = {task: lengths.pop() for task, lengths in removed_lens.items()}
+    p_min = p_max = prompt_lens.pop()
+    eval_len = p_max + STUDY["block"]
     return dict(
         prompt_tokens_min=p_min,
         prompt_tokens_max=p_max,
+        removed_prompt_tokens=removed_tokens,
         masked_eval_tokens=eval_len,
         overall_constant_choice_min=min(all_rates),
         overall_constant_choice_max=max(all_rates),
         overall_constant_choice_mean=mean(all_rates),
         by_family=family_summary,
         masked_eval_note=(
-            f"All reasoning prompts tokenize to exactly {p_min} tokens; evaluate.py appends 16 masks "
-            f"(evaluating masked diffusion at length {eval_len} vs. 128-token training). A causal GPU "
-            "diagnostic on T01/T03/T07/T09 confirms padding masked diffusion to 128 tokens (96 masks) "
-            "does not rescue deduction_container (0.0%–3.9% pair accuracy; single-mask length 33 yields "
-            "0.8%–4.7%), while shifting masked recall and deduction_location by 4–13 pp."
+            f"Each intact prompt has {p_min} tokens. [Evaluation](../src/residual_lab/evaluate.py) appends "
+            f"{STUDY['block']} masks for masked diffusion, giving {eval_len} tokens versus the "
+            f"[training length](../config/study.json) of {STUDY['context']}. Removed-context prefixes "
+            f"have {removed_tokens['recall']} tokens for recall and {removed_tokens['deduction']} for deduction. "
+            "For recall, removing context also changes length. These archives alone cannot isolate length effects."
         ),
         per_run=per_run,
     )
@@ -968,7 +972,7 @@ def render_markdown(audit):
             r["seed"],
             LABELS[r["family"]],
             LABELS[r["residual"]],
-            f"{r['microbatch']} × {64 // r['microbatch']}",
+            f"{r['microbatch']} × {STUDY['windows_per_update'] // r['microbatch']}",
             f"{r['max_grad_norm']:.2f}",
             f"{r['max_grad_step']:,}",
             f"{r['test_nll']:.5f}",
@@ -987,16 +991,22 @@ def render_markdown(audit):
     min_bh_q = min(v["bh_q_seed"] for v in test.values() if "bh_q_seed" in v)
     min_holm = min(v["holm_p_seed"] for v in test.values() if "holm_p_seed" in v)
     n_p05 = sum(v["p_seed"] < 0.05 for v in test.values() if v["p_seed"] is not None)
-    robust_3of3 = [
-        f"`{k}` (`{signed(test[k]['mean'])}`, `p_seed = {test[k]['p_seed']:.3f}`)"
-        for k in ("masked.S", "three_way", "block.S", "block.A-J", "ar.A-J", "block.J-MSAR")
-        if k in test and test[k]["p_seed"] < 0.05 and test[k]["seeds_individually_significant"] == 3
+    all_seeds = len(STUDY["seed_order"])
+    n_bh = sum(v["bh_q_seed"] < 0.05 for v in test.values())
+    n_holm = sum(v["holm_p_seed"] < 0.05 for v in test.values())
+    nominal = [
+        f"`{k}` ({item['seeds_individually_significant']}/{all_seeds})"
+        for k, item in test.items() if item["p_seed"] < 0.05
     ]
-    robust_same_sign = [
-        f"`{k}` (`{signed(test[k]['mean'])}`, `p_seed = {test[k]['p_seed']:.3f}`, `{test[k]['seeds_individually_significant']}/3` individually sig)"
-        for k in ("ar.M-J", "ar.S")
-        if k in test and test[k]["p_seed"] < 0.05
-    ]
+    ar_g = [r["ar_G"] for r in d_comp]
+    # Compare measured peak allocated tensor memory within the same objective.
+    block_memory = {}
+    for design in ("msar", "hybrid", "mhc"):
+        peaks = [
+            read(RESULTS / run["id"] / "train.json")["allocated_gib"]["peak"]
+            for run in RUNS if run["family"] == "block" and run["residual"] == design
+        ]
+        block_memory[design] = f"{min(peaks):.2f}–{max(peaks):.2f} GiB"
 
     return f"""# Independent Audit Sensitivity & Confounder Diagnostics
 
@@ -1004,45 +1014,50 @@ All numbers below are computed directly from frozen archives (`results/T*/evalua
 
 ## 1. Per-Seed Intervals, 3-Seed t-Tests, Power, BH-FDR, and Two-Way Variance Decomposition (TinyStories Test)
 
-The preregistered intervals in [`results/analysis.json`](../results/analysis.json) resample paired documents with trained weights held fixed (`SE_doc`). Following [Bouthillier et al. (2021)](https://arxiv.org/abs/2103.03098), combining training-seed and document variance via a crossed random-effects decomposition (`SE_total`) shows how sharply uncertainty expands when seed heterogeneity is large. Exact two-sided one-sample $t$-test power at $n = 3$ (`Pow(3)`) and minimum seeds required for 80% power (`N80`) are computed by quadrature over the exact $\\chi^2$ distribution.
+The [registered intervals](../results/analysis.json) resample paired documents with trained weights held fixed. `SE_doc` is the standard deviation of seed-averaged document differences divided by the square root of the document count. Neither covers variability from fresh training. The seed *t* interval instead treats seed means as independent, approximately normal draws with documents fixed. With so few seeds those assumptions are hard to check. See [Bouthillier et al.](https://arxiv.org/abs/2103.03098) on sources of variation.
 
-- **Primary contrast `D` (`masked.G − ar.G`):** Mean `{signed(d_stat['mean'])}` (`SD = {d_stat['seed_sd']:.5f}`, `1%`-trimmed `{signed(d_stat['trim_1pct'])}`, median `{signed(d_stat['median_doc'])}`, max single-doc leverage `{d_stat['max_doc_leverage']:.5f}`—confirming zero outlier distortion). Seed 17 (the only wave-1 seed with AR scored before unsealing) contributes **{s17_share:.1f}%** of the 3-seed sum (`{signed(d_stat['per_seed']['17']['mean'])}`, 95% doc CI `[{signed(d_stat['per_seed']['17']['ci'][0])}, {signed(d_stat['per_seed']['17']['ci'][1])}]`). Both wave-2 continuation seeds individually span zero: Seed 29 `{signed(d_stat['per_seed']['29']['mean'])}` (`[{signed(d_stat['per_seed']['29']['ci'][0])}, {signed(d_stat['per_seed']['29']['ci'][1])}]`, `p = {d_stat['per_seed']['29']['p_doc']:.3f}`) and Seed 43 `{signed(d_stat['per_seed']['43']['mean'])}` (`[{signed(d_stat['per_seed']['43']['ci'][0])}, {signed(d_stat['per_seed']['43']['ci'][1])}]`, `p = {d_stat['per_seed']['43']['p_doc']:.3f}`). Across 3 seeds (`df = 2`), `t = {d_stat['t_seed']:+.2f}`, `p_seed = {d_stat['p_seed']:.3f}`, seed 95% CI `[{signed(d_stat['seed_ci'][0])}, {signed(d_stat['seed_ci'][1])}]`, `SE_total = {d_stat['se_total']:.5f}` (**{d_stat['se_ratio']:.2f}×** `SE_doc`), observed power at $n = 3$ is **{100 * d_stat['power_at_n']:.1f}%**, and **`{d_stat['seeds_for_80pct_power']}` seeds** would be needed for 80% power.
-- **Seed-level multiplicity and power across all 21 core contrasts:** `{n_p05}` contrasts reach unadjusted `p_seed < 0.05`, yet **0 of 21** survive seed-level BH-FDR (`min q = {min_bh_q:.4f}`) or Holm (`min p = {min_holm:.4f}`) at $n = 3$. Among unadjusted `p_seed < 0.05` contrasts, all `3/3` seeds are individually significant on {', '.join(robust_3of3)} (plus the three `G` baselines); {', '.join(robust_same_sign)} show `3/3` consistent signs with `SE_total / SE_doc = 1.00×`. By contrast, `masked.M-J` (`Pow(3) = {100 * test['masked.M-J']['power_at_n']:.1f}%`, `N80 = {test['masked.M-J']['seeds_for_80pct_power']}`) and `block.M-J` (`Pow(3) = {100 * test['block.M-J']['power_at_n']:.1f}%`, `N80 > 500`) are severely underpowered at 3 seeds.
+For a balanced [crossed random-effects model](https://arxiv.org/pdf/1106.2125), let S and N denote seed and document counts. The variance estimate from the seed, document and residual mean squares is `(MS_seed + MS_document − MS_residual) / (S × N)` assuming independent random effects. Our descriptive `SE_total` takes the square root after imposing a study-specific lower bound of the larger of the two marginal variance estimates. This floor can raise the estimate and gives no coverage guarantee.
+
+The power columns are **hypothetical scenarios**. They assume the observed absolute seed mean divided by its sample standard deviation equals the true standardized effect, with independent normal seed differences and an unadjusted two-sided test at 5%. Quadrature gives power with the current seed count (`Pow(3)`) and the first sample size reaching 80% (`N80`, search capped at 500). These are unstable with few seeds and supply neither new evidence nor a reliable replication target. See [Hoenig and Heisey](https://doi.org/10.1198/000313001300339897).
+
+- **Primary contrast `D` (`masked.G − ar.G`):** Mean `{signed(d_stat['mean'])}` (`SD = {d_stat['seed_sd']:.5f}`, `1%`-trimmed `{signed(d_stat['trim_1pct'])}`, median `{signed(d_stat['median_doc'])}`, largest absolute change after dropping one document `{d_stat['max_doc_leverage']:.5f}`). Seed 17 (the only seed with a complete comparison in the [first wave](../results/first-wave/analysis.json)) contributes **{s17_share:.1f}%** of the 3-seed sum (`{signed(d_stat['per_seed']['17']['mean'])}`, 95% doc CI `[{signed(d_stat['per_seed']['17']['ci'][0])}, {signed(d_stat['per_seed']['17']['ci'][1])}]`). The two other seeds’ document intervals span zero. Seed 29 `{signed(d_stat['per_seed']['29']['mean'])}` (`[{signed(d_stat['per_seed']['29']['ci'][0])}, {signed(d_stat['per_seed']['29']['ci'][1])}]`, `p = {d_stat['per_seed']['29']['p_doc']:.3f}`) and Seed 43 `{signed(d_stat['per_seed']['43']['mean'])}` (`[{signed(d_stat['per_seed']['43']['ci'][0])}, {signed(d_stat['per_seed']['43']['ci'][1])}]`, `p = {d_stat['per_seed']['43']['p_doc']:.3f}`). Across 3 seeds (`df = 2`), `t = {d_stat['t_seed']:+.2f}`, `p_seed = {d_stat['p_seed']:.3f}`, seed 95% CI `[{signed(d_stat['seed_ci'][0])}, {signed(d_stat['seed_ci'][1])}]`, `SE_total = {d_stat['se_total']:.5f}` (**{d_stat['se_ratio']:.2f}×** `SE_doc`), the plug-in scenario gives **{100 * d_stat['power_at_n']:.1f}%**, and **`{d_stat['seeds_for_80pct_power']}` seeds** reach 80% under that assumption.
+- **Multiple testing.** Of {len(test)} selected TinyStories contrasts, {n_p05} have unadjusted seed *p* < 0.05. After [Benjamini–Hochberg and Holm adjustments](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html), {n_bh} and {n_holm} respectively pass that threshold (minimum adjusted values {min_bh_q:.4f} and {min_holm:.4f}). Adjustment is separate by panel. Dependence among contrasts limits a false discovery rate interpretation of Benjamini–Hochberg.
+- **Reading the table.** Each seed column gives the estimate and whether its unadjusted document interval excludes zero (`sig`) or includes it (`ns`). Among nominal seed-test findings, the fractions of such intervals excluding zero are {', '.join(nominal)}. [Wilcoxon](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wilcoxon.html) uses the seed-averaged differences across documents and tests symmetry around zero, a different null from zero mean. All these checks are exploratory.
 
 {table(d_rows, ["Contrast", "Seed 17 (doc CI)", "Seed 29 (doc CI)", "Seed 43 (doc CI)", "Mean", "SE_doc", "SE_total (ratio)", "Seed p (t₂)", "BH q (seed)", "Pow(3)", "N80", "Wilcoxon p"])}
 
 ### Component Decomposition of Primary Contrast `D`
 
-`AR` gains are tightly consistent across seeds (`+0.02221` to `+0.02790`), while `Masked hybrid` (`T01 → T13 → T25`) degraded monotonically across seeds as `Masked standard` and `Masked mHC` stayed flat:
+The autoregressive gains range from `{signed(min(ar_g))}` to `{signed(max(ar_g))}`. Compare the masked hybrid, standard and mHC losses within each matched seed below. Seed labels are arbitrary, so an ordering of losses across labels cannot establish a learning trend.
 
 {table(comp_rows, ["Seed", "Masked standard", "Masked hybrid", "Masked mHC", "masked.G", "ar.G", "D = masked.G − ar.G"])}
 
 ## 2. FineWeb-Edu Transfer Confounder: Seen Bytes, Prefix Unseen Bytes & Clean-128 Windows
 
-TinyStories training exposed only **{tb['seen_byte_values']} of 256** byte values (`{tb['unseen_byte_values']}` single-byte output classes never received positive training targets). In FineWeb-Edu (`{tb['documents_total']:,}` documents), **`{tb['documents_full_unseen_gt0']:,} / {tb['documents_total']:,}` (`{100 * tb['documents_full_unseen_gt0'] / tb['documents_total']:.1f}%`)** contain unseen bytes somewhere in the full document—including **`{tb['documents_ascii_with_full_unseen']} / {tb['documents_ascii']}`** documents in the `transfer_ascii` subset (`{tb['documents_ascii_with_target_unseen']}` with unseen bytes inside the 32 scored target tokens). Across all `{tb['target_tokens_total']:,}` scored target tokens, **`{tb['target_tokens_unseen']:,}` (`{unseen_pct:.2f}%`)** in `{tb['windows_with_unseen_target']}` windows are unseen-byte tokens with mean NLL **`{tb['mean_unseen_token_nll']:.2f}`** nats vs. **`{tb['mean_seen_token_nll']:.2f}`** nats on seen-byte tokens (max exact reconstruction error `{tb['max_reconstruction_error']:.2e}`). Moreover, **`{tb['windows_prefix_unseen_only']}`** of the `{tb['windows_clean_target']}` clean-target windows still contain unseen bytes in their 96-token prefix, leaving **`{tb['windows_clean_128']}` truly clean 128-token windows (`Clean-128`)** with zero unseen bytes in either prefix or target.
+The [training corpus](../results/data/manifest.json) contains **{tb['seen_byte_values']} of 256** byte values (`{tb['unseen_byte_values']}` single-byte output classes never received positive training targets). In FineWeb-Edu (`{tb['documents_total']:,}` documents), **`{tb['documents_full_unseen_gt0']:,} / {tb['documents_total']:,}` (`{100 * tb['documents_full_unseen_gt0'] / tb['documents_total']:.1f}%`)** contain unseen bytes somewhere in the full document—including **`{tb['documents_ascii_with_full_unseen']} / {tb['documents_ascii']}`** documents in the `transfer_ascii` subset (`{tb['documents_ascii_with_target_unseen']}` with unseen bytes inside the 32 scored target tokens). Across all `{tb['target_tokens_total']:,}` scored target tokens, **`{tb['target_tokens_unseen']:,}` (`{unseen_pct:.2f}%`)** in `{tb['windows_with_unseen_target']}` windows are unseen-byte tokens with mean NLL **`{tb['mean_unseen_token_nll']:.2f}`** nats vs. **`{tb['mean_seen_token_nll']:.2f}`** nats on seen-byte tokens (max exact reconstruction error `{tb['max_reconstruction_error']:.2e}`). Moreover, **`{tb['windows_prefix_unseen_only']}`** of the `{tb['windows_clean_target']}` clean-target windows still contain unseen bytes in their 96-token prefix, leaving **`{tb['windows_clean_128']}` 128-token windows (`Clean-128`)** with zero unseen bytes in either prefix or target. Each token is classified by the [byte mask](../results/data/transfer-unseen-mask.json). Restricting to these windows changes the text distribution and does not isolate a causal byte effect.
 
-- **Masked `mHC − Hybrid` (`masked.M-J`):** On the `{seen_pct:.2f}%` seen-byte target tokens, the hybrid beats mHC on **3/3 seeds** (`{signed(masked_mj_tb['seen_byte_tokens']['mean'])}`: `{signed(masked_mj_tb['seen_byte_tokens']['by_seed']['17'])}`, `{signed(masked_mj_tb['seen_byte_tokens']['by_seed']['29'])}`, `{signed(masked_mj_tb['seen_byte_tokens']['by_seed']['43'])}`), after removing Seed 29’s `{signed(masked_mj_tb['unseen_byte_tokens']['by_seed']['29'])}` unseen-byte spike. However, on the **`{tb['windows_clean_128']}` Clean-128 windows** (removing unseen prefix bytes too), `masked.M-J` shrinks by more than half to **`{signed(masked_mj_tb['clean_128_windows']['mean'])}`** (`{masked_mj_tb['clean_128_windows']['positive_seeds']}/3` seeds; Seed 29 flips negative again to `{signed(masked_mj_tb['clean_128_windows']['per_seed']['29']['mean'])}`).
-- **Block `mHC − Hybrid` (`block.M-J`) & Transfer `D`:** On seen-byte tokens, Block mHC outperformed Block Hybrid (`{signed(block_mj_tb['seen_byte_tokens']['mean'])}`, staying `{signed(block_mj_tb['clean_128_windows']['mean'])}` on Clean-128), which was erased to `{signed(block_mj_tb['overall']['mean'])}` solely by a `{signed(block_mj_tb['unseen_byte_tokens']['mean'])}` unseen-byte artifact. Transfer `D` drops from `{signed(d_tb['overall']['mean'])}` overall to `{signed(d_tb['seen_byte_tokens']['mean'])}` on seen-byte targets and **`{signed(d_tb['clean_128_windows']['mean'])}`** on Clean-128 windows.
+- **Masked `mHC − Hybrid` (`masked.M-J`):** On the `{seen_pct:.2f}%` seen-byte target tokens, the hybrid beats mHC on **3/3 seeds** (`{signed(masked_mj_tb['seen_byte_tokens']['mean'])}`: `{signed(masked_mj_tb['seen_byte_tokens']['by_seed']['17'])}`, `{signed(masked_mj_tb['seen_byte_tokens']['by_seed']['29'])}`, `{signed(masked_mj_tb['seen_byte_tokens']['by_seed']['43'])}`), compared with seed 29’s `{signed(masked_mj_tb['unseen_byte_tokens']['by_seed']['29'])}` unseen-byte contrast. However, on the **`{tb['windows_clean_128']}` Clean-128 windows** (removing unseen prefix bytes too), `masked.M-J` is **`{signed(masked_mj_tb['clean_128_windows']['mean'])}`** (`{masked_mj_tb['clean_128_windows']['positive_seeds']}/3` seeds; Seed 29 flips negative again to `{signed(masked_mj_tb['clean_128_windows']['per_seed']['29']['mean'])}`).
+- **Block `mHC − Hybrid` (`block.M-J`) & Transfer `D`:** On seen-byte tokens, Block mHC outperformed Block Hybrid (`{signed(block_mj_tb['seen_byte_tokens']['mean'])}`, staying `{signed(block_mj_tb['clean_128_windows']['mean'])}` on Clean-128), versus `{signed(block_mj_tb['overall']['mean'])}` overall with a `{signed(block_mj_tb['unseen_byte_tokens']['mean'])}` contrast on unseen-byte tokens. Transfer `D` drops from `{signed(d_tb['overall']['mean'])}` overall to `{signed(d_tb['seen_byte_tokens']['mean'])}` on seen-byte targets and **`{signed(d_tb['clean_128_windows']['mean'])}`** on Clean-128 windows.
 
 {table(tb_rows, ["Transfer contrast", "Overall (pos/3)", f"Seen-byte tokens ({seen_pct:.2f}%)", f"Unseen-byte tokens ({unseen_pct:.2f}%)", f"Clean target (n={tb['windows_clean_target']})", f"Clean-128 (n={tb['windows_clean_128']})", f"Clean full docs (n={tb['documents_full_unseen_eq0']})"])}
 
 ## 3. Finite 20-Cycle Sinkhorn Non-Convergence (`mHC` Alone vs. Direct Hybrid)
 
-Across the 18 checkpoints using 20-cycle Sinkhorn–Knopp projection ([DeepSeek-AI, 2025](https://arxiv.org/abs/2512.24880); [Yang & Gao, 2026](https://arxiv.org/abs/2601.05732)), **`mHC` alone exhibits severe doubly-stochasticity violations** (max column error **`{mhc_sk['max_column_error']:.6f}`** in `{mhc_sk['max_column_error_run']}`; `{mhc_sk['runs_over_0_5']}/9` runs exceed `0.5`; up to **`{mhc_sk['max_over_0_1_count']:,}` matrices / `{mhc_sk['max_over_0_1_pct']:.2f}%`** exceeding `0.1` in `{mhc_sk['max_over_0_1_run']}`), compared with Direct hybrid (max **`{hyb_sk['max_column_error']:.6f}`** in `{hyb_sk['max_column_error_run']}`, `{hyb_sk['runs_over_0_5']}/9` runs exceeding `0.5`, max `{hyb_sk['max_over_0_1_pct']:.2f}%` over `0.1`). **Root mechanism:** [`src/residual_lab/objective.py`](../src/residual_lab/objective.py) applies `weight_decay = 0.1` only to `blocks.*` 2D matrices, leaving `mixers.*.proj` and `mixers.*.scales` unregularized (`weight_decay = 0.0`). In `mHC` alone, pre-exponential Sinkhorn logit ranges (`score_range_max`) grow up to **`{mhc_sk['max_score_range']:.2f}`** (`{mhc_sk['max_score_range_run']}`) vs. **`{hyb_sk['max_score_range']:.2f}`** (`{hyb_sk['max_score_range_run']}`) in Direct hybrid, causing 20 Sinkhorn cycles to stall with column sums approaching `0` or `2`.
+Across the {len(sk["runs"])} sampled checkpoints using {STUDY["sinkhorn"]}-cycle Sinkhorn–Knopp projection ([DeepSeek-AI, 2025](https://arxiv.org/abs/2512.24880); [Yang & Gao, 2026](https://arxiv.org/abs/2601.05732)), **`mHC` alone exhibits severe doubly-stochasticity violations** (max column error **`{mhc_sk['max_column_error']:.6f}`** in `{mhc_sk['max_column_error_run']}`; `{mhc_sk['runs_over_0_5']}/9` runs exceed `0.5`; up to **`{mhc_sk['max_over_0_1_count']:,}` matrices / `{mhc_sk['max_over_0_1_pct']:.2f}%`** exceeding `0.1` in `{mhc_sk['max_over_0_1_run']}`), compared with Direct hybrid (max **`{hyb_sk['max_column_error']:.6f}`** in `{hyb_sk['max_column_error_run']}`, `{hyb_sk['runs_over_0_5']}/9` runs exceeding `0.5`, max `{hyb_sk['max_over_0_1_pct']:.2f}%` over `0.1`). **Possible explanation.** [`src/residual_lab/objective.py`](../src/residual_lab/objective.py) applies `weight_decay = {STUDY["weight_decay"]}` only to `blocks.*` 2D matrices, leaving `mixers.*.proj` and `mixers.*.scales` without AdamW weight decay (`weight_decay = 0.0`). In `mHC` alone, pre-exponential Sinkhorn logit ranges (`score_range_max`) reach **`{mhc_sk['max_score_range']:.2f}`** (`{mhc_sk['max_score_range_run']}`) vs. **`{hyb_sk['max_score_range']:.2f}`** (`{hyb_sk['max_score_range_run']}`) in Direct hybrid. Weight decay was not varied independently. These [fixed-batch measurements](../src/residual_lab/balance.py) show residual errors after a finite number of cycles. They cannot establish why the two designs differ or whether the iteration ultimately converges.
 
 {table(sk_rows, ["Run", "Seed", "Family", "Design", "Max col err (20)", "p95 col err", "Matrices > 0.1 (%)", "Max logit range", "FP64 400-cycle max"])}
 
 ## 4. Reasoning Probe Constant-Choice Invariance (`deduction_container`)
 
-When both candidate locations appear in the story (`deduction_container`), pair accuracy falls far below `25%` random chance because models output the **exact same candidate location for both counterfactual versions `{100 * ri['overall_constant_choice_min']:.1f}%` to `{100 * ri['overall_constant_choice_max']:.1f}%` of the time** (mean `{100 * ri['overall_constant_choice_mean']:.1f}%` across all 45 checkpoints), driven by strong recency and lexical frequency biases. {ri['masked_eval_note']}
+When both candidate locations appear in the story (`deduction_container`), pair accuracy falls far below `25%` random chance because models rank the **exact same candidate location for both counterfactual versions `{100 * ri['overall_constant_choice_min']:.1f}%` to `{100 * ri['overall_constant_choice_max']:.1f}%` of the time** (mean `{100 * ri['overall_constant_choice_mean']:.1f}%` across all {len(ri['per_run'])} checkpoints). The correct choice changes, so an unchanged choice cannot solve the pair. Recency here means choosing the later of two locations among prompts with a strict preference. Position and word preference have not been independently manipulated. {ri['masked_eval_note']}
 
 {table(ri_rows, ["Family", "Runs", "Constant-choice rate range", "Mean constant-choice rate", "Recency pick rate", "Pair accuracy range"])}
 
 ## 5. Microbatch Asymmetry, Optimization Stability & Cross-Seed Overlap
 
-- **Microbatch asymmetry:** `{", ".join(tp["microbatch_8_runs"])}` (Block MSAR) trained with microbatch **`8 × 8`** gradient accumulation (same 64-crop effective batch), while all `{tp["microbatch_16_count"]}` other runs (`T01`–`T42`) trained with microbatch **`16 × 4`**. Because peak activation tensor memory scales linearly with microbatch size, Block MSAR’s `0.68–0.72 GiB` peak VRAM is not directly comparable on an equal-batch basis against Block Hybrid (`2.16 GiB`) or Block mHC (`1.50 GiB`).
-- **Optimization sensitivity under single fixed recipe (`lr = 6e-4`, `wd = 0.1` on `blocks.*` only):** Highest pre-clip gradient norm occurred in `{tp['peak_gradient_run']['id']}` (`{LABELS[tp['peak_gradient_run']['family']]} {LABELS[tp['peak_gradient_run']['residual']]}`, seed `{tp['peak_gradient_run']['seed']}`, peak **`{tp['peak_gradient_run']['max_grad_norm']:.2f}`** at step `{tp['peak_gradient_run']['max_grad_step']:,}`). Masked MSAR also showed seed-29 degradation (`T39` test NLL `{tp['masked_msar_by_seed']['29']['test_nll']:.5f}` vs. `T37` `{tp['masked_msar_by_seed']['17']['test_nll']:.5f}` and `T41` `{tp['masked_msar_by_seed']['43']['test_nll']:.5f}`).
-- **Cross-seed training overlap:** From [`results/data/exposure.json`](../results/data/exposure.json), seed pairs share **`{tp['cross_seed_shared_stories_pct']:.1f}%`** of training stories and **`{tp['cross_seed_shared_tokens_pct']:.1f}%`** of individual token positions, so the three seeds are partially coupled draws from the same corpus.
+- **Microbatch asymmetry:** `{", ".join(tp["microbatch_8_runs"])}` (Block MSAR) trained with microbatch **`8 × 8`** gradient accumulation (same 64-crop effective batch), while all `{tp["microbatch_16_count"]}` other runs (`T01`–`T42`) trained with microbatch **`16 × 4`**. Measured peak allocated tensor memory ranges across block diffusion runs were {block_memory['msar']} for MSAR, {block_memory['hybrid']} for the hybrid and {block_memory['mhc']} for mHC. Smaller microbatches may reduce activation storage, so this comparison cannot isolate the architecture’s effect.
+- **Optimization sensitivity under single fixed recipe (`peak lr = {STUDY["learning_rate"]}`, `wd = {STUDY["weight_decay"]}` on `blocks.*` only):** Highest pre-clip gradient norm occurred in `{tp['peak_gradient_run']['id']}` (`{LABELS[tp['peak_gradient_run']['family']]} {LABELS[tp['peak_gradient_run']['residual']]}`, seed `{tp['peak_gradient_run']['seed']}`, peak **`{tp['peak_gradient_run']['max_grad_norm']:.2f}`** at step `{tp['peak_gradient_run']['max_grad_step']:,}`). Masked MSAR also showed higher seed-29 loss (`T39` test NLL `{tp['masked_msar_by_seed']['29']['test_nll']:.5f}` vs. `T37` `{tp['masked_msar_by_seed']['17']['test_nll']:.5f}` and `T41` `{tp['masked_msar_by_seed']['43']['test_nll']:.5f}`).
+- **Cross-seed training overlap:** From [`results/data/exposure.json`](../results/data/exposure.json), seed pairs share **`{tp['cross_seed_shared_stories_pct']:.1f}%`** of training stories and **`{tp['cross_seed_shared_tokens_pct']:.1f}%`** of individual token positions. The seeds sample the same underlying corpus. Shared observations alone do not establish dependence of the random draws conditional on that corpus.
 
 {table(spike_rows, ["Run", "Seed", "Family", "Design", "Micro × Acc", "Peak grad norm", "Step", "Test NLL"])}
 """

@@ -8,7 +8,7 @@ import itertools
 
 
 def questions(tokenizer):
-    """Build 256 independent pairs per task, with balanced correct candidate order."""
+    """Build 256 matched pairs per task, with balanced correct candidate order."""
 
     def ids(text):
         return tokenizer.encode(text).ids

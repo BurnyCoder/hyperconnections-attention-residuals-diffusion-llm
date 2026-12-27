@@ -188,7 +188,7 @@ uv sync --frozen
 uv run --frozen python -m residual_lab.reproduce T01 --hub
 ```
 
-The default path uses CUDA. Add `--cpu` to use full precision on a CPU. Samples may differ across devices. The program writes prompts and continuations to local logs. Keep private information out of prompts.
+The default path uses CUDA if available with BF16 support and otherwise falls back to CPU. Add `--cpu` to use full precision on a CPU. Samples may differ across devices. The program writes prompts and continuations to local logs. Keep private information out of prompts.
 
 {guide(data, sha)}
 
@@ -264,12 +264,14 @@ def upload(title="Publish study evidence and checkpoint index"):
         "src",
         "tests",
         "templates",
+        "scripts",
+        "AGENTS.md",
         "pyproject.toml",
         "uv.lock",
         "NOTICE.md",
     ).splitlines()
     check_paths(paths)
-    if git("status", "--short", "--", *PUBLISH_ROOTS, "src", "config", "templates", "tests"):
+    if git("status", "--short", "--", *PUBLISH_ROOTS, "src", "config", "templates", "tests", "scripts", "AGENTS.md"):
         raise RuntimeError("Public evidence and tracked source must be committed before Hub upload")
     files = {path: ROOT / path for path in paths}
     files["README.md"] = model_card(data, sha).encode()

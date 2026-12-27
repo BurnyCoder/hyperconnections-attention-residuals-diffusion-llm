@@ -1,0 +1,42 @@
+{
+  "base": "eb2d4e9f02382776f8ecf4600aea0525bc3d89ed",
+  "files": 2300,
+  "by_directory": {
+    "config": 5,
+    "docs": 95,
+    "reports": 162,
+    "results": 1905,
+    "root": 9,
+    "src": 71,
+    "templates": 4,
+    "tests": 49
+  },
+  "protected_files": 1910,
+  "historical_reviews": 43,
+  "figure_files": 65,
+  "inline_figures": [
+    "hybrid-by-seed.svg",
+    "next-token.gif",
+    "token-replay.svg",
+    "denoising.svg",
+    "chat.png",
+    "stories.png",
+    "social.png",
+    "poster.png",
+    "conference.png",
+    "hybrid.svg",
+    "pipeline.svg",
+    "dashboard.png",
+    "seed-gains.svg",
+    "held-out.svg",
+    "paired-controls.svg",
+    "interventions-T01.svg",
+    "readouts-T01.svg",
+    "validation-gains.svg",
+    "effects.png",
+    "nll-tokens.svg",
+    "nll-tokens-zoom.svg",
+    "training-efficiency.svg"
+  ],
+  "video": "docs/figures/token-replay.mp4"
+}

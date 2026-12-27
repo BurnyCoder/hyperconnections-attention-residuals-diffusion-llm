@@ -1,0 +1,59 @@
+{
+  "checked": {
+    "test_token_scores": 2949120,
+    "transfer_token_scores": 1474560,
+    "policy_summaries": 105,
+    "reasoning_pairs": 23040,
+    "timed_generations": 80640,
+    "validation_steps": 945,
+    "interventions": 81,
+    "routing_effects": 24,
+    "runs": 45,
+    "web_byte_contrasts": 11,
+    "heldout_contrasts": 72,
+    "first_wave_contrasts": 72,
+    "sensitivity_contrasts": 42,
+    "validation_contrasts": 33,
+    "post_hoc_document_tests": 12,
+    "paired_or_single_panel_intervals": 1837
+  },
+  "distinct_prompts": {
+    "recall": {
+      "pairs": 256,
+      "intact": 512,
+      "removed": 192
+    },
+    "deduction": {
+      "pairs": 256,
+      "intact": 512,
+      "removed": 256
+    }
+  },
+  "primary": {
+    "mean": 0.01147812521007955,
+    "ci": [
+      0.007000284154305056,
+      0.016089142912372983
+    ],
+    "decision": "consistent positive",
+    "by_seed": {
+      "17": 0.02849486144094597,
+      "29": 0.005746106685668356,
+      "43": 0.00019340750362432414
+    },
+    "sd": 0.014996169544744736,
+    "range": [
+      0.00019340750362432414,
+      0.02849486144094597
+    ],
+    "documents": 2048
+  },
+  "masked_absolute_gain": 0.0367036511607606,
+  "masked_msar_gain": -0.006044311532579842,
+  "maximum_deletion_change": 0.00023617554892624312,
+  "seed_t_p": 0.3160882331314589,
+  "seed_t_ci": [
+    -0.02577442508782262,
+    0.04873067550798172
+  ]
+}

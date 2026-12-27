@@ -232,7 +232,7 @@ def publish_pairs(data):
     tb = (data.get("audit_sensitivity") or {}).get("transfer_bytes") or {}
     unseen_clause = (
         f" (where {tb['target_tokens_unseen_pct']:.2f}% unseen-byte targets and "
-        f"{tb['windows_prefix_unseen_only']} unseen-prefix windows confound raw web means; "
+        f"{tb['windows_prefix_unseen_only']} windows with unseen bytes only in the prefix complicate interpretation; "
         f"{tb['windows_clean_128']} Clean-128 windows)"
         if tb
         else ""
@@ -241,7 +241,7 @@ def publish_pairs(data):
         "Run `uv run reslab render` from the [project root](../README.md#running-the-study). "
         f"For numerical underflow, the [machine record](../results/pairwise.json) flags conservative "
         f"upper bounds using a raw p floor of {record['p_floor']:g}. "
-        "For per-seed intervals, 3-seed t-tests, crossed-effects SE_total, statistical power, and the FineWeb-Edu "
+        "For per-seed intervals, 3-seed t-tests, crossed-effects SE_total, illustrative power scenarios, and the FineWeb-Edu "
         f"seen-byte / Clean-128 decomposition{unseen_clause}, see "
         "[audit sensitivity diagnostics](audit-sensitivity.md), the "
         "[independent audit](reviews/42-independent-audit.md), and the "

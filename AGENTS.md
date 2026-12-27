@@ -14,7 +14,7 @@ This file summarizes the architecture, immutable study invariants, verification 
 - `results/` — Frozen evaluation outputs (`T01`–`T45`), `analysis.json`, `pairwise.json`, `audit-sensitivity.json`, and `data/` manifests (`tokenizer.json`, `manifest.json`, `transfer-unseen-mask.json`, `exposure.json`).
 - `reports/` — Preregistration (`preregistration.md`), amendments (`amendments.md`), literature/methods reviews, `audit-sensitivity.md`, `paper.html` / `paper.pdf`, `poster.pdf`, per-run `experiments/`, and adversarial `reviews/`.
 - `docs/` — GitHub Pages explorer (`index.html`, `chat.html`, `study.json`, `figures/*.svg|png|gif|mp4`, `inference/*.onnx`).
-- `tests/` — Pytest verification suite (`tests/test_*.py`) and Node.js browser-inference tests (`tests/chat.test.js`).
+- `tests/` — Pytest verification suite (`tests/test_*.py`) and Node.js tests of chat logic with a simulated forward function ([tests/chat.test.js](tests/chat.test.js)). The [browser verifier](src/residual_lab/browser_verify.py) separately exercises real weights.
 
 ## 2. Immutable Study Invariants
 
@@ -35,13 +35,13 @@ uv sync --frozen
 # Recompute independent audit sensitivity tables from frozen archives
 uv run --frozen python -m residual_lab.audit_sensitivity
 
-# Regenerate all figures, study.json, README.md, reports, paper.pdf, and poster.pdf in one command
+# Rebuild the publication from saved analysis and examples. See docs/guide.md for separate replay steps.
 uv run --frozen reslab render
 
 # Rebuild README and media only (fast check after editing templates/overview.md)
 uv run --frozen python -m residual_lab.readme
 
-# Run full Python and browser-inference test suites
+# Run Python and Node tests. GPU-only tests skip when CUDA is unavailable.
 uv run --frozen python -m pytest -p no:cacheprovider -q
 node --test tests/chat.test.js
 
@@ -55,3 +55,4 @@ uv run --frozen reslab serve
 - **Keep `README.md` synchronized:** Edit `templates/overview.md` or `src/residual_lab/readme.py`, never hand-edit `README.md` directly. Do not use `<details>` tags or duplicate image paths in `README.md`, and ensure every inline `docs/figures/*` image in `README.md` is also included via `readme.guide()` in `summary.md` and the Hugging Face model card.
 - **No AI attribution in `README.md`, `docs/index.html`, model cards, Git commits, PRs, or issues.** The AI provenance statement belongs solely in the dedicated `AI statement` block at the bottom of `reports/paper.html` / `reports/paper.pdf`.
 - **Workflow:** Make changes on a feature branch, split commits into clean functional units, verify `uv run --frozen reslab render` (zero PDF/poster overflow, zero browser errors) and all Python + Node.js tests pass, then merge via pull request.
+- For a CPU-only audit, set `$env:CUDA_VISIBLE_DEVICES = "-1"` before launching any subprocesses. Use the direct test commands above and report skips explicitly. [The training preflight](src/residual_lab/cli.py) requires GPU checks and writes a training verification record. Keep it separate from [CPU replay](reports/reviews/independent-audit.md).

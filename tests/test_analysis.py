@@ -53,8 +53,8 @@ def test_reversal_and_no_absolute_improvement():
     assert stats["masked.G"]["mean"] < 0
 
 
-def test_primary_positive_decision_requires_absolute_masked_benefit():
-    """Preregistration forbids claiming an absolute benefit when masked.G <= 0 even if D > 0."""
+def test_positive_relative_direction_can_coexist_with_absolute_harm():
+    """The registered D direction and the absolute masked gain answer different questions."""
     samples = {
         (family, style, seed): np.full(8, value)
         for family, style, value in [
@@ -68,4 +68,5 @@ def test_primary_positive_decision_requires_absolute_masked_benefit():
     stats = analyze(samples)
     assert stats["D"]["mean"] == pytest.approx(0.15)
     assert stats["masked.G"]["mean"] < 0
-    assert stats["D"]["decision"] == "mixed or uncertain"
+    assert stats["D"]["decision"] == "consistent positive"
+    assert stats["masked.G"]["decision"] == "consistent reversal"

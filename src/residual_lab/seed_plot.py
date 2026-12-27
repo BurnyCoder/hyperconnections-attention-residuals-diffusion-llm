@@ -1,7 +1,7 @@
 """Show the preregistered gain difference for each training seed and both story panels.
 
 See reports/preregistration.md#main-hypothesis-and-decision. Paired document intervals
-belong to the seed average. The spread between runs is a different source of variation
+cover the means and individual test seeds. The spread across runs is another source of variation
 (https://arxiv.org/abs/2103.03098).
 """
 
@@ -24,10 +24,10 @@ def seed_note(data):
         extra = (
             f" Across the three seeds, a paired t-test gives p = {audit['p_seed']:.3f} "
             f"(seed 95% CI {signed(audit['seed_ci'][0])} to {signed(audit['seed_ci'][1])}), "
-            f"two-way SE_total = {audit['se_total']:.5f} is {audit['se_ratio']:.2f}× larger than "
-            f"fixed-weights SE_doc = {audit['se_doc']:.5f}, and Seed 17 accounts for "
-            f"{audit['seed17_share_pct']:.1f}% of the three-seed sum while continuation seeds "
-            "29 and 43 individually span zero."
+            f"two-way SE_total = {audit['se_total']:.5f} is {audit['se_ratio']:.2f}× the "
+            f"fixed-weight SE_doc = {audit['se_doc']:.5f}, and Seed 17 accounts for "
+            f"{audit['seed17_share_pct']:.1f}% of the three-seed sum while the document intervals for "
+            "seeds 29 and 43 each span zero."
         )
     return (
         f"The gains were closest on seed {seed}. Masked minus autoregressive gain was "
@@ -120,7 +120,7 @@ def seed_figure(data):
                 fig.line(f"M{s_lo} {sy} H{s_hi} M{s_lo} {sy - 5} v10 M{s_hi} {sy - 5} v10", color, thick=2)
             fig.dot(axis(point), row + offset, 7, color)
             fig.label(x, row + 8, signed(point), 22, color, 650)
-    fig.label(30, bottom + 100, "95% document intervals (mean & seeds)", 18, INK, 600, "start")
+    fig.label(30, bottom + 100, "95% document CIs for the mean", 18, INK, 600, "start")
     for (_, bounds), label, x, color in zip(
         panels, ("Validation", "Story test"), (403, 803), (VIOLET, GREEN), strict=True
     ):

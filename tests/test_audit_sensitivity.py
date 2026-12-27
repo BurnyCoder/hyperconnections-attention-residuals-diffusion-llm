@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from pypdf import PdfReader
 
+from residual_lab.analysis import interval
 from residual_lab.audit_sensitivity import (
     AUDIT_JSON,
     AUDIT_MD,
@@ -17,7 +18,6 @@ from residual_lab.audit_sensitivity import (
     required_seeds_for_power,
     two_way_stats,
 )
-from residual_lab.analysis import interval
 from residual_lab.context import RESULTS, ROOT, read
 from residual_lab.publication import poster
 

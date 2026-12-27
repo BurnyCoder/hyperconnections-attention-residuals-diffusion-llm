@@ -8,7 +8,7 @@ Frozen validation loss changes after intervention include no_stream +3.14588, no
 
 Held-out evaluation took 0.7 min. TinyStories loss was 1.43482 and FineWeb-Edu loss was 5.77663 nats per token. Both answers were correct for 60.5% of recall pairs and 41.4% of deduction pairs. [Paired controls and generation](experiment.md#held-out-evidence)
 
-The microbatch contains 16 windows, accumulated 4 times. A shared learning rate and backbone isolate the assigned residual design as far as the different parameter counts allow. This is a fixed recipe, with no search over these scores. The [methods review](../../standardized-methods-review.md) explains the objectives.
+The microbatch contains 16 windows, accumulated 4 times. Within a seed and objective the backbone, learning-rate schedule and source crops are matched. Parameter counts and compute can differ. The comparison uses one training recipe per design. The [methods review](../../standardized-methods-review.md) explains the objectives.
 
 | Update | Loss | Perplexity | Token accuracy | Elapsed min |
 | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ In the tree, he saw a little bird. The bird was not shouting at Tim. The bird wa
 
 **Reference**  drum more. The bird sang louder, and they made a great song together. From that day on, Tim and the bird were best friends, and they played
 
-[Full checkpoint artifacts](https://huggingface.co/BurnyCoder/diffusion-hyperconnections-attention-residuals-llm/tree/main/checkpoints/T08) · [Recomputed validation and update counts](../../../results/T08/integrity.json) · [First-batch replay, exact match](../../../results/T08/hub-replay.json) · [Chat with T08](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/chat.html?run=T08) · [Experiment index](../experiments.md).
+[Full checkpoint artifacts](https://huggingface.co/BurnyCoder/diffusion-hyperconnections-attention-residuals-llm/tree/main/checkpoints/T08) · [Recomputed validation and update counts](../../../results/T08/integrity.json) · [Original Hub replay, exact match](../../../results/T08/hub-replay.json) · [Separate CPU replay](../../reviews/independent-audit.md) · [Chat with T08](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/chat.html?run=T08) · [Experiment index](../experiments.md).
 
 ## Held-out evidence
 
