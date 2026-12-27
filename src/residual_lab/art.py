@@ -261,8 +261,8 @@ def efficiency(data, seed=None):
     Local explanation:
         Marks any checkpoint whose microbatch differs from the standard 16 x 4
         schedule (specifically Block MSAR T43-T45 at 8 x 8) with a dagger (†) and
-        bottom footnote so halved activation VRAM is never misread as equal-batch
-        memory efficiency.
+        bottom footnote. Peak tensor allocation depends on microbatch size.
+        These runs do not isolate its effect.
     """
     rows = [r for r in data["runs"] if r["tps"] is not None and (seed is None or r["seed"] == seed)]
     if not rows:
@@ -303,7 +303,7 @@ def efficiency(data, seed=None):
         doc.label(
             22,
             height - 16,
-            "† Microbatch 8 × 8 accumulation (same 64-crop batch); all other runs used 16 × 4. Peak VRAM is not equal-batch comparable.",
+            "† Microbatch 8 × 8 accumulation steps. Other runs used 16 × 4. Peak allocation can depend on microbatch size.",
             13,
             INK,
             500,

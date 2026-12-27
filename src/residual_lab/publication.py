@@ -1,10 +1,10 @@
 """Render the dashboard, camera-ready figures and paper without executing a language model."""
 
 import os
-import threading
 from datetime import datetime
 from html import escape
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
@@ -29,7 +29,6 @@ from .profiles import publish as publish_profiles
 from .readme_media import export
 from .reports import REPORTS
 from .seed_plot import seed_figure, seed_note
-from .server import server
 from .trajectories import publish_trajectories
 from .validation_effects import publish_validation
 
@@ -62,12 +61,12 @@ def poster(data, tall):
         p_rep = max(rp["masked.S"], rp["three_way"], rp["ar.M-J"])
         measurement = (
             f"<h2>Independent audit &amp; key caveats · {day}</h2>"
-            f"<p>Primary D = {pd['mean']:+.5f} is led by Seed 17 ({pd['seed17_share_pct']:.1f}%; "
-            f"Seeds 29 &amp; 43 span zero; 3-seed p = {pd['p_seed']:.3f}, SE_total = {pd['se_total']:.5f}, "
-            f"3-seed power {100 * pd['power_at_3']:.1f}% / N80 = {pd['seeds_for_80pct_power']}); "
-            f"sub-additivity &amp; AR mHC−hybrid hold across 3/3 seeds (p ≤ {p_rep:.3f}). FineWeb-Edu Clean-128 "
-            f"(n = {tb['windows_clean_128']}) halves masked mHC−hybrid to {tb['masked_mj_clean128_mean']:+.5f}; "
-            f"zero-WD Sinkhorn errors reach {sk['mhc_max_col']:.4f} in mHC alone vs. {sk['hybrid_max_col']:.4f} in hybrids.</p>"
+            f"<p>Primary D = {pd['mean']:+.5f} is led by Seed 17 ({pd['seed17_share_pct']:.1f}%). "
+            f"Document intervals cross zero for seeds 29 and 43. 3-seed p = {pd['p_seed']:.3f}, SE_total = {pd['se_total']:.5f}, "
+            f"hypothetical power {100 * pd['power_at_3']:.1f}% / N80 = {pd['seeds_for_80pct_power']}. "
+            f"Masked sub-additivity, its AR contrast &amp; the AR hybrid gain over mHC have unadjusted p ≤ {p_rep:.3f}. FineWeb-Edu Clean-128 "
+            f"(n = {tb['windows_clean_128']}) has masked mHC−hybrid of {tb['masked_mj_clean128_mean']:+.5f}; "
+            f"maximum Sinkhorn column errors reach {sk['mhc_max_col']:.4f} in mHC alone vs. {sk['hybrid_max_col']:.4f} in hybrids.</p>"
         )
     elif tall and row:
         p = row["validation"][-1]
@@ -141,7 +140,23 @@ def browser_for(playwright):
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     ]
     binary = next((str(p) for p in candidates if p and Path(p).exists()), None)
-    return playwright.chromium.launch(headless=True, executable_path=binary, args=["--disable-gpu"])
+    return playwright.chromium.launch(
+        headless=True,
+        executable_path=binary,
+        args=["--disable-gpu", "--disable-accelerated-video-decode", "--disable-accelerated-video-encode"],
+    )
+
+
+def static_file(route):
+    """Use the actual public files for print builds, without relying on a local TCP server."""
+    # https://playwright.dev/python/docs/api/class-route#route-fulfill
+    root = FIGURES.parent.resolve()
+    name = urlsplit(route.request.url).path.lstrip("/") or "index.html"
+    asset = (root / name).resolve()
+    if asset.is_relative_to(root) and asset.is_file():
+        route.fulfill(path=asset)
+    else:
+        route.fulfill(status=404, body="Missing publication asset")
 
 
 def check_comparisons(page, view):
@@ -211,14 +226,14 @@ def render_edition(data, validation, profiles, budget):
         dict(data, readouts=profiles, budget=budget),
     )
     manuscript(data, validation, profiles)
-    with server(0) as site, sync_playwright() as pw:
-        thread = threading.Thread(target=site.serve_forever, daemon=True)
-        thread.start()
+    with sync_playwright() as pw:
         browser = browser_for(pw)
         page = browser.new_page(viewport={"width": 1440, "height": 1080}, reduced_motion="reduce")
         failures = []
         page.on("pageerror", lambda e: failures.append(str(e)))
-        page.goto(f"http://127.0.0.1:{site.server_port}/?snapshot")
+        origin = "https://study.invalid/"
+        page.route(origin + "**", static_file)
+        page.goto(origin + "?snapshot")
         page.wait_for_selector("#rows tr")
         assert page.locator("#rows tr").count() == len(data["runs"])
         available = [r["id"] for r in data["runs"] if r.get("replay_exact")]
@@ -341,7 +356,7 @@ def render_edition(data, validation, profiles, budget):
         page.screenshot(path=FIGURES / "phone.png")
         # Test the screen layout separately. The print edition fixes the page size to A4.
         if data.get("comparison"):
-            page.goto(f"http://127.0.0.1:{site.server_port}/paper.html")
+            page.goto(origin + "paper.html")
             for width in (320, 390, 768, 1440):
                 page.set_viewport_size({"width": width, "height": 900})
                 if page.evaluate("document.documentElement.scrollWidth>innerWidth") or page.locator(
@@ -395,8 +410,6 @@ def render_edition(data, validation, profiles, budget):
             outline=True,
         )
         browser.close()
-        site.shutdown()
-        thread.join()
     pdf = PdfReader(REPORTS / "paper.pdf")
     last_text = pdf.pages[-1].extract_text()
     if len(pdf.pages) != len(lengths) or "Codex" not in last_text or "Antigravity" not in last_text or failures:

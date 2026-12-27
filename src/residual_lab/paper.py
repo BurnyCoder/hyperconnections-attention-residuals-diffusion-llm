@@ -18,6 +18,7 @@ from .paired_animation import samples as paired_samples
 from .paper_views import control_page, example_pages, opening_scores, reproducibility_page
 from .parameters import span
 from .reports import PAGES, REPO, REPORTS, fmt, pct, save
+from .review import cpu_note
 from .validation_effects import display_rows, signed
 
 
@@ -44,7 +45,7 @@ def manuscript(data, validation=None, profiles=None):
             "https://arxiv.org/abs/2603.15031",
         ),
         (
-            "Alimaskina et al. Residual streams in masked diffusion. Role interventions.",
+            "Alimaskina et al. Multi-Stream Residual Computation in Diffusion Language Models. §5.",
             "https://arxiv.org/html/2610.18407v1#S5",
         ),
         (
@@ -60,7 +61,7 @@ def manuscript(data, validation=None, profiles=None):
             "https://arxiv.org/abs/2409.02908",
         ),
         (
-            "DUEL. Likelihood under deterministic position selection. §3 and Appendix D.",
+            "Turok et al. DUEL. Deterministic position selection, §3 and Appendices B.2 and C.",
             "https://arxiv.org/html/2603.01367v3#S3",
         ),
         (
@@ -140,9 +141,9 @@ def manuscript(data, validation=None, profiles=None):
             p_sub = max(rp["masked.S"], rp["block.S"])
             seed_caveat = (
                 f" Across seeds, D varied widely (SD {primary['sd']:.5f}, t₂ p = {audit_d['p_seed']:.3f}, "
-                f"SE_total = {audit_d['se_total']:.5f}, 3-seed power {100 * audit_d['power_at_3']:.1f}%; "
-                f"Seeds 29, 43 span zero), while sub-additivity (p_seed ≤ {p_sub:.3f}) and AR mHC−hybrid "
-                f"(p_seed = {rp['ar.M-J']:.3f}) held across all 3 seeds."
+                f"SE_total = {audit_d['se_total']:.5f}, illustrative power {100 * audit_d['power_at_3']:.1f}%; "
+                f"document intervals cross zero for seeds 29 and 43). Sub-additivity (unadjusted p_seed ≤ {p_sub:.3f}) and AR mHC−hybrid "
+                f"(unadjusted p_seed = {rp['ar.M-J']:.3f}) held across all 3 seeds."
             )
         message = (
             f"We evaluated {data['evaluated']} Transformers ({span(sizes)} parameters) combining mHC and "
@@ -229,7 +230,7 @@ def manuscript(data, validation=None, profiles=None):
         "Residual architectures",
         f"""
     <h2>2 &nbsp; Related work and residual computation</h2>
-    <p>Qin et al. report a direct sum of mHC and Block AttnRes on a larger autoregressive mixture-of-experts model. The combined improvement was smaller than the sum of the two gains in Table 1. Their separate MSAR model reached {pile["msar"]:.3f} Pile loss. These values motivate our controls. None measures transfer to our denoisers. {cite(1)}</p>
+    <p>Qin et al. report a direct sum of mHC and Block AttnRes on a larger autoregressive mixture-of-experts model. The combined improvement was smaller than the sum of the two separate gains (Qin et al., Table 2, summarized in our Table 1). Their separate MSAR model reached {pile["msar"]:.3f} Pile loss. These values motivate our controls. None measures transfer to our denoisers. {cite(1)}</p>
     <p>Prior masked diffusion work tested variants of stream mixing. Our {link("reports/literature-review.md", "literature review")} found related depth-attention systems and no verified evaluation of this exact three-way combination. This search cannot establish priority. {cite(4)}</p>
     <div class="cols">{fig("hybrid", "Figure 2. Hybrid. Read both histories, then distribute a common sublayer output to both.")}{fig("msar", "Figure 3. MSAR. Convolve each source, attend over depth within each view, then fuse.")}</div>
     <h3>2.1 &nbsp; Direct hybrid</h3>
@@ -237,7 +238,7 @@ def manuscript(data, validation=None, profiles=None):
     <div class="eq">u = Hᵀa + A &nbsp;&nbsp; · &nbsp;&nbsp; Δ = F(RMSNorm(u)) &nbsp;&nbsp; · &nbsp;&nbsp; H′ = PH + bΔᵀ</div>
     <p>Each source is the embedding, a completed sum of four sublayer outputs, or the nonempty current sum. Append Δ to the running group. Our final read adds the mean stream to the last depth read. The mHC and AttnRes controls retain one history each. Finite normalization leaves measurable row and column residuals.</p>
     <h3>2.2 &nbsp; Alternative with temporal views</h3>
-    <p>MSAR uses the identity and three causal channel-wise filters with 4, 8 and 12 taps. It fuses four independently retrieved vectors using sigmoid gates. Following the reference implementation, the first attention sees the embedding and the last MLP adds its output to its input. There is no persistent stream mixing. {cite(1, 14)}</p>""",
+    <p>MSAR uses the identity and three causal channel-wise filters with 4, 8 and 12 taps. It fuses four independently retrieved vectors using sigmoid gates. Following the reference implementation, the first attention sees the embedding and the last MLP adds its output to its input. Our forward pass retains expanded views of completed groups. {cite(1, 14)}</p>""",
     )
     panels = data["panels"]
     page(
@@ -245,7 +246,7 @@ def manuscript(data, validation=None, profiles=None):
         f"""
     <h2 id="methods">3 &nbsp; Matched experiment</h2>
     <h3>3.1 &nbsp; Data and sequence construction</h3>
-    <p>The pinned TinyStories GPT-4 Clean source supplies {data["eligible"]:,} eligible training documents. We reserve the source test and validation rows before screening. Normalized exact matches, 50-word spans and five-word shingle Jaccard similarity of at least 0.8 trigger exclusions across splits. Hash candidates undergo word-level verification. The tokenizer fits the first 100,000 retained training stories. {cite(9, 10)} {link("results/data/manifest.json", "Data manifest")}</p>
+    <p>The pinned TinyStories GPT-4 Clean source supplies {data["eligible"]:,} eligible training documents. We reserve the source test and validation rows before screening. Normalized exact matches, 50-word spans and five-word shingle Jaccard similarity of at least 0.8 trigger exclusions across splits. We verify candidates on words. Prefix filtering replaced the planned bottom-k search. The tokenizer fits the first 100,000 retained training stories. {cite(9, 10)} {link("results/data/manifest.json", "Data manifest")}</p>
     {html_table(["Panel", "Windows", "ASCII documents", "Full-doc bytes/token", "Domains"], [[k, v["windows"], v["ascii"], fmt(v["bytes_per_token"]), v["domains"] or "—"] for k, v in panels.items()])}
     <p>FineWeb-Edu transfer uses the first sample-10BT shard and one document per selected domain. A bounded candidate pool, length filter and tokenizer trained on stories constrain external validity. The ASCII-only sensitivity analysis uses a subset of the same panel.</p>
     <h3>3.2 &nbsp; Objectives</h3>
@@ -470,7 +471,7 @@ def manuscript(data, validation=None, profiles=None):
     <h3 id="limitations">Limitations</h3>
     {f"<p>{pairs['primary']}</p>" if pairs else ""}
     <p>Routing adds parameters. Target counts and block processing costs differ. Fixed order can confound speed with thermal drift. Synthetic fact pairs cannot establish general reasoning ability.</p>
-    <p>Three matched seeds are required; continuation runs reuse known test panels. Appendix C gives all contrasts; Appendix D details the independent audits (seed SE_total, 3-seed power, Clean-128 unseen-byte transfer, zero-WD Sinkhorn breakdown, probe invariance, microbatch-8 VRAM). {link("reports/endpoints.md", "Scores")} · {link("reports/amendments.md", "Amendments")} · {link("reports/reviews/42-independent-audit.md", "Audit 1")} · {link("reports/reviews/43-deep-scientific-audit.md", "Audit 2")}</p>
+    <p>Three matched seeds are required; continuation runs reuse known test panels. Appendix C gives all contrasts; Appendix D details the independent audits (crossed uncertainty, illustrative power, web byte coverage, finite Sinkhorn errors, probe choices and microbatch size). {link("reports/endpoints.md", "Scores")} · {link("reports/amendments.md", "Amendments")} · {link("reports/reviews/42-independent-audit.md", "Audit 1")} · {link("reports/reviews/43-deep-scientific-audit.md", "Audit 2")}</p>
     <p class="note">One local GPU, zero cloud rental. Device sensors measure power. Electricity cost is unknown. {link("reports/runs.md", "Resource assumptions")}</p>""",
     )
     if view:
@@ -542,7 +543,7 @@ def manuscript(data, validation=None, profiles=None):
         {html_table(["ID", "Family", "Path", "Parameters", "Val.", "Story", "Web", "Recall", "Deduce", "Hours"], rows)}
         <p class="note">Validation, held-out story and educational web losses are in nats per token, lower is better. The two accuracy columns give the fraction of complete counterfactual pairs answered correctly, higher is better. Hours count active training including validation and exclude interruptions. {link("reports/experiments/experiments.md", "Evidence by checkpoint")}</p>
         <h3>Controls and interpretation</h3>
-        <p>A deterministic prediction on the identical removed-fact prompt cannot get both right. Independent random choices have expected individual accuracy 50% and pair accuracy 25%. A strict tie counts as a miss. Pair bootstraps resample both contexts together.</p>
+        <p>A deterministic prediction on the identical removed-fact prompt cannot get both right. Independent random choices have expected individual accuracy 50% and pair accuracy 25%. A strict tie counts as a miss. Pair bootstraps resample both contexts together. Repeated templates limit generalization.</p>
         <p>Only the correct candidate location appears in recall and in the two-fact location-change cases. A lexical preference can suffice. The container-change cases mention both candidate locations. We preserve the pooled result and show both subsets separately. {link("reports/reviews/06-reasoning-cues.md", "Prompt audit")}</p>
         <p class="note">{link("config/runs.csv", "Order and control codes")} · {link("reports/reviews/01-design.md", "Design review")} · {link("reports/amendments.md", "Amendments")}</p>""",
         )
@@ -669,7 +670,7 @@ def manuscript(data, validation=None, profiles=None):
             page(
                 f"Appendix A · Post-warmup convergence · seed {seed}",
                 f"""<h2>Post-warmup validation loss (zoom) · seed {seed}</h2>
-        <p>Because step-0 initialization (~8.35 nats/token) compresses late-training separation into under one pixel on a zero-based axis, this companion view restricts the horizontal axis to updates ≥ 2,048 (16.8M+ source tokens) on an explicitly non-zero vertical scale.</p>
+        <p>Including initialization compresses later differences on the full scale. This companion view restricts the range of updates and uses a non-zero vertical axis. Compare it with the preceding full trajectory.</p>
         {fig(zoom_name, "Post-warmup validation trajectories (update ≥ 2,048) with a non-zero vertical axis so architecture separation during convergence is directly legible.")}
         <p class="note">{link("docs/figures/nll-minutes-zoom.svg", "Post-warmup loss by elapsed minutes")} · {link("reports/trajectories.md", "Equal-exposure gains and time to match")}</p>""",
             )
@@ -839,10 +840,10 @@ def manuscript(data, validation=None, profiles=None):
         page(
             "Appendix D · Independent audit · seed uncertainty",
             f"""<h2>Post hoc hierarchical uncertainty, power &amp; seed sensitivity</h2>
-            <p>Preregistered intervals fix the trained weights (SE_doc). Combining seed and document variance via crossed random effects (SE_total {cite(17)}) separates seed-consistent effects from contrasts driven by Seed 17. Per-seed tags mark whether each seed’s 95% paired document CI excludes zero (sig) or spans zero (ns). Pow(3) (N80) gives exact two-sided t₂ power at n = 3 and minimum seeds for 80% power.</p>
+            <p>The bootstrap fixes the weights. SE_doc describes variation over documents. SE_total combines seed and document variation with a lower bound at the larger marginal estimate {cite(17)}. Tags mark whether the unadjusted document interval excludes zero (sig) or includes it (ns). Pow(3) and N80 assume the observed standardized effect is true. These hypothetical t-test scenarios give power with three seeds and the count for 80% power. Wilcoxon tests use paired documents.</p>
             <div class="hardware">{html_table(["Contrast", "Seed 17", "Seed 29", "Seed 43", "SE_total (ratio)", "Seed p", "Pow(3) (N80)", "Wilcoxon p"], key_rows)}</div>
-            <p>On primary contrast D, Seed 17 accounts for <b>{100 * test_au['D']['per_seed']['17']['mean'] / (3 * test_au['D']['mean']):.1f}%</b> of the three-seed sum while continuation seeds 29 and 43 span zero individually (t₂ p = {test_au['D']['p_seed']:.3f}; seed 95% CI {signed(test_au['D']['seed_ci'][0])} to {signed(test_au['D']['seed_ci'][1])}; Pow(3) = {100 * test_au['D']['power_at_n']:.1f}%, N80 = {test_au['D']['seeds_for_80pct_power']}; masked.M-J N80 = {test_au['masked.M-J']['seeds_for_80pct_power']}). Across all 21 core contrasts, 0/21 clear seed-level BH-FDR at n = 3 (min q = {min_bh_q:.4f}), though sub-additivity (masked.S, three_way, block.S) and AR mHC−hybrid show unadjusted p_seed ≤ {max(test_au['masked.S']['p_seed'], test_au['three_way']['p_seed'], test_au['block.S']['p_seed'], test_au['ar.M-J']['p_seed']):.3f} and 3/3 consistent signs. Trimmed means, medians and Wilcoxon tests confirm zero outlier distortion.</p>
-            <p class="note">{link("reports/reviews/42-independent-audit.md", "Audit 1")} · {link("reports/reviews/43-deep-scientific-audit.md", "Deep forensic audit")} · {link("reports/audit-sensitivity.md", "Full 21-contrast audit tables")} · {link("results/audit-sensitivity.json", "Machine record")}</p>""",
+            <p>On primary contrast D, Seed 17 accounts for <b>{100 * test_au['D']['per_seed']['17']['mean'] / (3 * test_au['D']['mean']):.1f}%</b> of the three-seed sum and document intervals for seeds 29 and 43 include zero (t₂ p = {test_au['D']['p_seed']:.3f}; seed 95% CI {signed(test_au['D']['seed_ci'][0])} to {signed(test_au['D']['seed_ci'][1])}; Pow(3) = {100 * test_au['D']['power_at_n']:.1f}%, N80 = {test_au['D']['seeds_for_80pct_power']}; masked.M-J N80 = {test_au['masked.M-J']['seeds_for_80pct_power']}). None of the {len(test_au)} selected contrasts clears seed-level BH-FDR at n = 3 (min q = {min_bh_q:.4f}), though both diffusion interactions, their masked versus AR contrast (three_way) and AR mHC−hybrid show unadjusted p_seed ≤ {max(test_au['masked.S']['p_seed'], test_au['three_way']['p_seed'], test_au['block.S']['p_seed'], test_au['ar.M-J']['p_seed']):.3f} and 3/3 consistent signs. Trimming checks sensitivity to extreme observations. It cannot rule out influence.</p>
+            <p class="note">{link("reports/reviews/42-independent-audit.md", "Audit 1")} · {link("reports/reviews/43-deep-scientific-audit.md", "Earlier review")} · {link("reports/audit-sensitivity.md", "Tables")} · {link("results/audit-sensitivity.json", "Data")} · {link("reports/reviews/independent-audit.md", "CPU replay and review")}</p>""",
         )
         tb = audit_full["transfer_bytes"]
         sk = audit_full["sinkhorn"]["by_design"]
@@ -867,11 +868,12 @@ def manuscript(data, validation=None, profiles=None):
             )
         page(
             "Appendix D · Independent audit · confounders",
-            f"""<h2>Transfer Clean-128, zero-WD Sinkhorn &amp; probe diagnostics</h2>
-            <p><b>FineWeb-Edu unseen-byte &amp; prefix confounder.</b> TinyStories training exposed only {tb['seen_byte_values']} of 256 bytes ({tb['unseen_byte_values']} untrained output classes). On FineWeb-Edu, {tb['documents_full_unseen_gt0']}/{tb['documents_total']} full docs ({tb['documents_ascii_with_full_unseen']}/{tb['documents_ascii']} in ASCII) contain unseen bytes; {tb['target_tokens_unseen']}/{tb['target_tokens_total']} ({unseen_pct:.2f}%) target tokens average {tb['mean_unseen_token_nll']:.2f} nats vs. {tb['mean_seen_token_nll']:.2f} on seen bytes, and {tb['windows_prefix_unseen_only']} additional windows carry unseen prefix bytes, leaving {tb['windows_clean_128']} truly clean 128-token windows (Clean-128):</p>
+            f"""<h2>Web transfer, finite Sinkhorn errors and probe choices</h2>
+            <p><b>Web text and byte coverage.</b> The screened story corpus contains {tb['seen_byte_values']} of 256 bytes ({tb['unseen_byte_values']} byte values absent). On FineWeb-Edu, {tb['documents_full_unseen_gt0']}/{tb['documents_total']} full docs ({tb['documents_ascii_with_full_unseen']}/{tb['documents_ascii']} in ASCII) contain unseen bytes; {tb['target_tokens_unseen']}/{tb['target_tokens_total']} ({unseen_pct:.2f}%) target tokens average {tb['mean_unseen_token_nll']:.2f} nats vs. {tb['mean_seen_token_nll']:.2f} on seen bytes, and {tb['windows_prefix_unseen_only']} additional windows carry unseen prefix bytes, leaving {tb['windows_clean_128']} windows with all bytes in the story inventory (Clean-128). This changes the sample.</p>
             <div class="hardware">{html_table(["Contrast", "Overall", f"Seen ({seen_pct:.2f}%)", f"Unseen ({unseen_pct:.2f}%)", f"Clean tgt ({tb['windows_clean_target']})", f"Clean-128 ({tb['windows_clean_128']})"], tb_rows)}</div>
-            <p><b>Zero-WD Sinkhorn breakdown.</b> Because objective.py omits weight decay on mixers.*, Sinkhorn logit ranges grow to <b>{sk['mhc']['max_score_range']:.2f}</b> in mHC alone ({sk['mhc']['max_score_range_run']}) vs. {sk['hybrid']['max_score_range']:.2f} in hybrids ({sk['hybrid']['max_score_range_run']}), driving 20-cycle column errors to <b>{sk['mhc']['max_column_error']:.6f}</b> ({sk['mhc']['max_column_error_run']}; {sk['mhc']['max_over_0_1_count']:,} matrices / {sk['mhc']['max_over_0_1_pct']:.2f}% &gt; 0.1 in {sk['mhc']['max_over_0_1_run']}) vs. {sk['hybrid']['max_column_error']:.6f} in hybrids.</p>
-            <p><b>Reasoning invariance &amp; training recipe.</b> On deduction_container, models repeat the identical location across flips <b>{100 * ri['overall_constant_choice_min']:.1f}%–{100 * ri['overall_constant_choice_max']:.1f}%</b> of the time (mean {100 * ri['overall_constant_choice_mean']:.1f}%). All prompts tokenize to {ri['prompt_tokens_max']} tokens (masked eval length {ri['masked_eval_tokens']}); causal GPU checks on T01/T03/T07/T09 confirm padding to 128 does not rescue deduction_container (0.0%–3.9%). Under LR 6e-4, {tp['peak_gradient_run']['id']} peaked at grad norm {tp['peak_gradient_run']['max_grad_norm']:.2f}, T39 degraded to {tp['masked_msar_by_seed']['29']['test_nll']:.5f}, and seed pairs share {tp['cross_seed_shared_stories_pct']:.1f}% of stories.</p>
+            <p><b>Finite Sinkhorn normalization.</b> Both designs exclude mixers from weight decay. Its effect is unknown. Maximum logit ranges were <b>{sk['mhc']['max_score_range']:.2f}</b> in mHC alone ({sk['mhc']['max_score_range_run']}) vs. {sk['hybrid']['max_score_range']:.2f} in hybrids ({sk['hybrid']['max_score_range_run']}). Maximum column errors after 20 cycles were <b>{sk['mhc']['max_column_error']:.6f}</b> ({sk['mhc']['max_column_error_run']}; {sk['mhc']['max_over_0_1_count']:,} matrices / {sk['mhc']['max_over_0_1_pct']:.2f}% &gt; 0.1 in {sk['mhc']['max_over_0_1_run']}) vs. {sk['hybrid']['max_column_error']:.6f} in hybrids.</p>
+            <p><b>Reasoning invariance &amp; training recipe.</b> On deduction_container, models strictly prefer the same location across the pair <b>{100 * ri['overall_constant_choice_min']:.1f}%–{100 * ri['overall_constant_choice_max']:.1f}%</b> of the time (mean {100 * ri['overall_constant_choice_mean']:.1f}%). Intact prompts have {ri['prompt_tokens_max']} tokens (masked input {ri['masked_eval_tokens']}). Removed-fact recall uses {ri['removed_prompt_tokens']['recall']}. The effect of input length is unresolved. At the shared peak learning rate, {tp['peak_gradient_run']['id']} peaked at grad norm {tp['peak_gradient_run']['max_grad_norm']:.2f}, T39 scored {tp['masked_msar_by_seed']['29']['test_nll']:.5f}, and seed pairs share an average of {tp['cross_seed_shared_stories_pct']:.1f}% of stories.</p>
+            <p><b>{link("reports/reviews/independent-audit.md", "Independent CPU replay")}.</b> {cpu_note()}</p>
             <p class="note">{link("reports/audit-sensitivity.md", "Complete confounder tables")} · {link("reports/reviews/42-independent-audit.md", "Audit 1")} · {link("reports/reviews/43-deep-scientific-audit.md", "Deep forensic audit")} · {link("reports/amendments.md", "Overlap screen reconciliation")}</p>""",
         )
     if view:
@@ -884,7 +886,7 @@ def manuscript(data, validation=None, profiles=None):
     <ol class="refs">{refs}</ol>
     <p class="note">See the {link("reports/literature-review.md", "literature review")}, {link("reports/state-of-the-art-review.md", "state of the art")}, {link("reports/standardized-methods-review.md", "methods review")}, {link("reports/reviews/42-independent-audit.md", "independent audit")}, {link("reports/reviews/43-deep-scientific-audit.md", "deep forensic audit")} and {link("docs/guide.md", "reproduction guide")} for further sources, exact software versions, model code and source data. Review the {link("NOTICE.md", "licenses and data terms")} before redistribution.</p>
     <h3>AI statement</h3>
-    <p>Codex wrote the initial codebase and paper from the human’s specification; Antigravity conducted the independent scientific audit, added sensitivity diagnostics, and applied the resulting revisions. Human cleanup and rewriting are in progress.</p>""",
+    <p>Codex wrote the initial codebase and paper from the human’s exact specification. Antigravity contributed earlier audit revisions and sensitivity diagnostics. Codex conducted the subsequent CPU audit. Human cleanup and rewriting are in progress.</p>""",
     )
     css = (ROOT / "templates/paper.css").read_text(encoding="utf-8")
     script = (ROOT / "templates/paper.js").read_text(encoding="utf-8")

@@ -363,7 +363,8 @@ def records(data):
             )
         if "replay_exact" in r:
             result = "exact match" if r["replay_exact"] else "check mismatch"
-            artifact += f" · [First-batch replay, {result}](../../../results/{run}/hub-replay.json)"
+            artifact += f" · [Original Hub replay, {result}](../../../results/{run}/hub-replay.json)"
+            artifact += " · [Separate CPU replay](../../reviews/independent-audit.md)"
             if r["replay_exact"] and (RESULTS / "browser-chat.json").exists():
                 artifact += f" · [Chat with {run}]({PAGES}chat.html?run={run})"
         text = f"""# {label}
@@ -372,7 +373,7 @@ Status **{r["stage"]}** · [{data["sizes"][r["residual"]]:,} parameters](../../p
 
 {observation}
 
-The microbatch contains {r["micro"]} windows, accumulated {64 // r["micro"]} times. A shared learning rate and backbone isolate the assigned residual design as far as the different parameter counts allow. This is a fixed recipe, with no search over these scores. The [methods review](../../standardized-methods-review.md) explains the objectives.
+The microbatch contains {r["micro"]} windows, accumulated {64 // r["micro"]} times. Within a seed and objective the backbone, learning-rate schedule and source crops are matched. Parameter counts and compute can differ. The comparison uses one training recipe per design. The [methods review](../../standardized-methods-review.md) explains the objectives.
 
 {detail}
 
@@ -458,6 +459,7 @@ def generate():
     from .probe_check import publish_structure
     from .publication import render
     from .readme import guide, publish_readme
+    from .review import cpu_note, review
     from .seed_plot import seed_markdown
 
     capture()
@@ -474,6 +476,8 @@ def generate():
     draw_pair()
     figures(data)
     render(data)
+    if (RESULTS / "independent-audit/coverage.json").exists():
+        save(REPORTS / "reviews/independent-audit.md", review())
     records(data)
     short = schedule_note(data)
     at_a_glance = brief(data)
@@ -607,6 +611,7 @@ Update time covers synchronized optimizer steps. Active time includes validation
 
 [Ordered training and evaluation matrix](../README.md#ordered-run-matrix) · [Original timing assumptions](runs.md) · [Study ledger](experiments/experiments.md)
 """
+    progress += "\n\n[CPU verification of the released checkpoints and archives](reviews/independent-audit.md)\n"
     save(REPORTS / "progress.md", progress)
     save(
         REPORTS / "summary.md",
@@ -615,6 +620,7 @@ Update time covers synchronized optimizer steps. Active time includes validation
         + f"\n\n[Read online with animations]({PAGES}paper.html) · [PDF](paper.pdf) · "
         + f"[Try the models]({PAGES}chat.html) · [Checkpoints]({HUB}) · [Code](../README.md)\n\n"
         + guide(data)
+        + "\n\n[Independent CPU replay](reviews/independent-audit.md) · " + cpu_note()
         + "\n\n## Study progress\n\n"
         + details
         + "\n\n"

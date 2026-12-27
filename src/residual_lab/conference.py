@@ -28,7 +28,7 @@ def layout(data):
     if pd := audit.get("primary_D"):
         seed_line = (
             f"<br><small>3-seed p = {pd['p_seed']:.3f} · SE_total = {pd['se_total']:.5f} "
-            f"({pd['se_ratio']:.2f}×); Seeds 29, 43 span zero</small>"
+            f"({pd['se_ratio']:.2f}×). Seed 29, 43 CIs include zero</small>"
         )
     transfer_line = pairs["transfer"]
     if tb := audit.get("transfer_bytes"):
@@ -55,8 +55,8 @@ def layout(data):
       (<b>mHC</b>) mix several states. Block Attention Residuals (<b>AttnRes</b>) select
       earlier outputs. <b>The hybrid adds the two reads.</b></p>
       <img src="figures/hybrid.svg" alt="The stream and depth reads feed the same sublayer">
-      <p class="note">Multi-Stream Attention Residuals (MSAR) instead build several views of
-      earlier outputs on demand. We tested all five designs.</p>
+      <p class="note">Multi-Stream Attention Residuals (MSAR) keep raw and filtered
+      views of earlier outputs. We tested all five designs.</p>
       <h3>One prediction task for every model</h3>
       <img src="figures/pipeline.svg" alt="Matching training crops and scoring the true continuation in order">
       <p>Masked diffusion fills blanks throughout a passage. Block diffusion completes one group

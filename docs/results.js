@@ -9,13 +9,13 @@ function showComparison(){
   byId("scoreScope").textContent=view.seeds+" training seeds · Final checkpoints";
   const webCaveat=data.audit_sensitivity?.transfer_bytes?
     " Caveat: "+data.audit_sensitivity.transfer_bytes.target_tokens_unseen_pct.toFixed(2)+
-    "% of FineWeb-Edu targets are bytes unseen in TinyStories training ("+
+    "% of target tokens contain bytes absent from the screened story corpus ("+
     data.audit_sensitivity.transfer_bytes.documents_full_unseen_gt0+"/"+
     data.audit_sensitivity.transfer_bytes.documents_total+
-    " docs); on the "+data.audit_sensitivity.transfer_bytes.windows_clean_128+
-    " Clean-128 windows (zero unseen bytes in prefix or target), masked mHC−hybrid drops to +"+
+    " full web documents contain such bytes). Among the "+data.audit_sensitivity.transfer_bytes.windows_clean_128+
+    " windows with none in prefix or target, masked mHC−hybrid is "+
     data.audit_sensitivity.transfer_bytes.masked_mj_clean128_mean.toFixed(5)+
-    " ("+data.audit_sensitivity.transfer_bytes.masked_mj_clean128_pos+"/3 seeds) and block mHC−hybrid is "+
+    " ("+data.audit_sensitivity.transfer_bytes.masked_mj_clean128_pos+"/"+view.seeds+" seeds positive) and block mHC−hybrid is "+
     data.audit_sensitivity.transfer_bytes.block_mj_clean128_mean.toFixed(5)+".":"";
   const labels={
     test:[view.documents.toLocaleString("en-US")+" TinyStories passages · nats/token",
