@@ -114,5 +114,5 @@
 <rect x="740" y="638" rx="3" width="244" height="16" fill="#edf1ee" stroke="none" stroke-width="1.5"/>
 <rect x="740" y="638" rx="3" width="97.8875032576959" height="16" fill="#007b73" stroke="none" stroke-width="1.5"/>
 <text x="998" y="651" text-anchor="start" fill="#172e35" font-size="15" font-weight="600">0.87</text>
-<text x="22" y="732" text-anchor="start" fill="#172e35" font-size="13" font-weight="500">† Microbatch 8 × 8 accumulation (same 64-crop batch); all other runs used 16 × 4. Peak VRAM is not equal-batch comparable.</text>
+<text x="22" y="732" text-anchor="start" fill="#172e35" font-size="13" font-weight="500">† Microbatch 8 × 8 accumulation steps. Other runs used 16 × 4. Peak allocation can depend on microbatch size.</text>
 </svg>

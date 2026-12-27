@@ -170,7 +170,7 @@ This is an illustration. The scored items use balanced alternatives and equal to
 | [T05](../results/T05/evaluation.json) AttnRes | Full story | 55.5% | 33.6% | 2.3% |
 | [T37](../results/T37/evaluation.json) MSAR | Full story | 71.1% | 43.4% | 3.1% |
 
-The hybrid scored below the standard model on recall and slightly above it on deduction. When both locations appeared, every masked model on this seed scored below the random control. Across all 45 checkpoints, models chose the identical location on both counterfactual prompts 84.4%–97.7% of the time (mean 91.3%), driving pair accuracy near zero; all prompts tokenize to exactly 32 tokens (masked eval length 48 vs. 128 training; causal GPU checks confirm padding to 128 does not rescue deduction_container). Removing the key fact gives the same prompt with opposite correct answers, so a deterministic model must miss at least one. The random row uses the recorded independent guesses. [All seeds, controls and intervals](../reports/endpoints.md) · [Why the shortcut matters](../reports/reviews/06-reasoning-cues.md) · [Constant-choice audit](../reports/audit-sensitivity.md#4-reasoning-probe-constant-choice-invariance-deduction_container)
+The hybrid scored below the standard model on recall and slightly above it on deduction. When both locations appeared, every masked model on this seed scored below the random control. Across all 45 checkpoints, strict preferences for the same location on both prompts accounted for 84.4%–97.7% of pairs per checkpoint (mean 91.3%, including ties in the denominator). Intact prompts had 32 tokens. The masked input had 48 positions, compared with 128 in training. The experiment did not isolate length. Removing the key fact gives the same prompt with opposite correct answers, so a deterministic model must miss at least one. The random row uses the recorded independent guesses. [All seeds, controls and intervals](../reports/endpoints.md) · [Why the shortcut matters](../reports/reviews/06-reasoning-cues.md) · [Constant-choice audit](../reports/audit-sensitivity.md#4-reasoning-probe-constant-choice-invariance-deduction_container)
 
 ### First three-way checkpoint on validation
 
@@ -236,11 +236,13 @@ The scheduled matrix is complete. These are proposals for a new study.
 - [ ] Register the hybrid versus mHC comparison on fresh training seeds and previously unseen stories.
 - [ ] Give each design the same training time to test whether the small loss differences survive a fixed compute budget.
 - [ ] Build fact-change tests where both candidate locations always appear and balance the order of the alternatives.
-- [ ] Apply weight decay to `mixers.*` parameters, increase Sinkhorn–Knopp iterations (or adopt exact mHC-lite), run per-architecture LR/WD sweeps across 16+ independent seeds (to reach 80% power on `D`), and evaluate transfer on clean-vocabulary domains.
+- [ ] Vary mixer weight decay and the number of Sinkhorn iterations separately. Compare [mHC-lite](https://arxiv.org/abs/2601.05732), vary learning rates across architectures, and evaluate transfer on additional domains. Plan seed counts from a meaningful effect size and several plausible variances. See [illustrative power calculations](../reports/audit-sensitivity.md).
+
+[Independent CPU replay](reviews/independent-audit.md) · On the first final-validation batch of each of 45 checkpoints, CPU predictions matched the archived top token at 22,809 of 23,040 positions given the true earlier tokens. Mean and maximum absolute differences in reference log probability were 0.01007 and 0.08571 nats. Exactly 0 of 720 sampled continuations matched. Different devices can produce different random draws with the same seed.
 
 ## Study progress
 
-**2026-12-21 17:27 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
+**2026-12-27 21:54 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
 
 All 45 scheduled runs are complete. No jobs or waiting time remain. The first 25 covered all of seed 17 and both diffusion objectives on seed 29. The final 20 completed autoregression on seed 29 and all of seed 43 with the same training schedule.
 
@@ -255,7 +257,7 @@ Gain is standard loss minus hybrid loss in nats per token. Positive values mean 
 
 ![Masked minus autoregressive gain on validation and test by seed, with intervals for the mean](../docs/figures/seed-gains.svg)
 
-The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). The intervals resample stories with the models held fixed. Across the three seeds, a paired t-test gives p = 0.316 (seed 95% CI −0.02577 to +0.04873), two-way SE_total = 0.00870 is 3.67× larger than fixed-weights SE_doc = 0.00237, and Seed 17 accounts for 82.8% of the three-seed sum while continuation seeds 29 and 43 individually span zero. [Checks and limitations](reviews/38-completed-matrix.md) · [Independent audit](reviews/42-independent-audit.md)
+The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). The intervals resample stories with the models held fixed. Across the three seeds, a paired t-test gives p = 0.316 (seed 95% CI −0.02577 to +0.04873), two-way SE_total = 0.00870 is 3.67× the fixed-weight SE_doc = 0.00237, and Seed 17 accounts for 82.8% of the three-seed sum while the document intervals for seeds 29 and 43 each span zero. [Checks and limitations](reviews/38-completed-matrix.md) · [Independent audit](reviews/42-independent-audit.md)
 
 ### Completed models by objective
 
@@ -285,7 +287,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 ## Progress and key results
 
-**2026-12-21 17:27 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
+**2026-12-27 21:54 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
 
 **Test · In plain language** · On seeds 17, 29, 43, combining the two paths changed masked diffusion loss from 2.08164 to 2.04494 and autoregressive loss from 1.45639 to 1.43117 nats per token. Masked diffusion improved more, but the autoregressive hybrid still predicted the story endings better.
 
