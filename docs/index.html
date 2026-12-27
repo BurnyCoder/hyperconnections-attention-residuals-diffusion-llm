@@ -45,7 +45,7 @@
 <p class="note" id="pairKey"></p>
 <div class="table" role="region" aria-labelledby="pairTitle"><table id="pairRows" aria-labelledby="pairTitle" aria-describedby="pairKey"></table></div>
 <p id="pairDocs"></p><p id="pairSeeds"></p>
-<figure class="pair-graphic"><a href="figures/hybrid-by-seed.svg"><img src="figures/hybrid-by-seed.svg" alt="Matched TinyStories gains for each seed. Positive means lower hybrid loss. The autoregressive pair beat both diffusion hybrids every time."></a>
+<figure class="pair-graphic"><a href="figures/hybrid-by-seed.svg"><img src="figures/hybrid-by-seed.svg" alt="Matched TinyStories loss differences for each seed. Positive means lower diffusion hybrid loss. The autoregressive hybrid had lower loss than both diffusion hybrids on every seed."></a>
 <figcaption id="seedReading"></figcaption></figure>
 <p id="pairTransfer"></p><p id="pairPrimary"></p>
 <a id="pairReport" href="#">See intervals, individual seeds and web results ↗</a>
@@ -56,8 +56,8 @@
 <h2>What can a layer reuse?</h2>
 <p>Diffusion fills gaps in text. Does combining four memory streams with attention over earlier layers help a language model fill in missing text?</p>
 <p>The plain model keeps one running sum. <a href="https://arxiv.org/abs/2512.24880">Manifold-constrained hyper-connections (mHC)</a> keep four versions of each token. <a href="https://arxiv.org/abs/2603.15031">Block Attention Residuals (AttnRes)</a> let a layer select earlier outputs. The <a href="https://arxiv.org/html/2610.13630v1#S4.SS4">hybrid</a> adds those two signals. <a href="https://arxiv.org/html/2610.13630v1#S3.SS3">Multi-Stream Attention Residuals (MSAR)</a> use several views of the earlier outputs.</p>
-<p>We tested the same hidden story endings in <a href="https://arxiv.org/abs/2406.07524">masked diffusion</a>, <a href="https://arxiv.org/abs/2503.09573">block diffusion</a> and autoregressive next-token prediction (AR). Change the residual path to inspect each design.</p>
-<p>We reveal the original words from left to right. Loss measures how surprising each new token was to the model. A lower loss means it gave the real ending higher probability.</p>
+<p>We tested the same TinyStories passages with <a href="https://arxiv.org/abs/2406.07524">masked diffusion</a>, <a href="https://arxiv.org/abs/2503.09573">block diffusion</a> and autoregressive next-token prediction (AR). A passage can start or stop mid-story. Change the residual path to inspect each design.</p>
+<p>We score each original token before revealing it, from left to right. Lower mean loss means a higher geometric mean probability for the original tokens.</p>
 <div class="links"><a href="#combinations">Prior comparisons ↓</a><a id="protocol" href="https://github.com/BurnyCoder/hyperconnections-attention-residuals-diffusion-llm/blob/main/reports/preregistration.md">Read the protocol ↗</a></div>
 </section>
 <section class="folio" id="design"><div class="split"><span class="eyebrow">01 &nbsp; / &nbsp; Residual path</span>
@@ -67,19 +67,19 @@
 </div>
 <section class="band sample-strip" id="predictions" aria-labelledby="tokenDemo">
 <div>
-<div class="eyebrow">Validation &nbsp; / &nbsp; Original words supplied</div>
-<h2 id="tokenDemo">Who predicted the next word?</h2>
-<p>Each model reads the same story up to the blank. The bar shows the probability of the original token, a word or part of one. After each guess, every model gets the true token.</p>
+<div class="eyebrow">Validation &nbsp; / &nbsp; Original tokens supplied</div>
+<h2 id="tokenDemo">Who predicted the next token?</h2>
+<p>Each model reads the same passage up to the blank. The bar shows the probability of the original token, which can be a word, part of a word or punctuation. After each guess, every model gets the true token.</p>
 <p>All five chose “drum”. None guessed “more” next. Later the hybrid correctly predicted “a” when the plain model missed it. On the very next token only the plain model predicted “great”.</p>
 <div class="actions"><button class="button" id="gifToggle" type="button" aria-controls="choiceGif">Stop animation</button><a href="figures/next-token.gif" download>Download GIF</a><a href="#stories">Inspect a token ↓</a></div>
 </div>
 <img id="choiceGif" src="figures/original-token.png" data-motion="figures/next-token.gif" data-still="figures/original-token.png" alt="Five masked checkpoints compare top predictions against the original token. The green rows are correct and orange rows are misses.">
 </section>
 <section class="band" id="token-replay" aria-labelledby="tokenTitle">
-<div class="split"><div><div class="eyebrow">T01 &nbsp; / &nbsp; T09 &nbsp; · &nbsp; First validation story</div>
+<div class="split"><div><div class="eyebrow">T01 &nbsp; / &nbsp; T09 &nbsp; · &nbsp; First validation passage</div>
 <h2 id="tokenTitle">Two models, one token at a time</h2></div>
 <a href="#denoising">Four tokens per round ↓</a></div>
-<p>Both models read the same story. Masked diffusion can fill any blank. Block diffusion completes the first 16 tokens before it sees the second block. Both choose the most confident blank and draw a token there. Orange marks the latest choice.</p>
+<p>Both models read the same prompt. Masked diffusion can fill any blank. Block diffusion completes the first 16 new tokens before it sees the next block of masks. Both choose the most confident blank and draw a token there. Orange marks the latest choice.</p>
 <div class="replay" id="pairInteractive">
 <object id="pair-sequence" data="figures/token-replay.svg" type="image/svg+xml" aria-label="All masked and block diffusion decisions for the same story"><a href="figures/token-replay.svg">Open the paired animation</a></object>
 <div class="transport">
@@ -101,10 +101,10 @@
 <p class="note">Silent replay of the same sampled tokens. <a id="movieText" href="https://github.com/BurnyCoder/hyperconnections-attention-residuals-diffusion-llm/blob/main/reports/token-replay.md">Read each step and its probabilities ↗</a></p>
 </div></section>
 <section class="band" id="denoising" aria-labelledby="diffusionTitle">
-<div class="split"><div><div class="eyebrow">T01 &nbsp; / &nbsp; First validation story</div>
+<div class="split"><div><div class="eyebrow">T01 &nbsp; / &nbsp; First validation passage</div>
 <h2 id="diffusionTitle">Watch the model fill the gaps</h2></div>
 <a href="#stories">Compare continuations ↓</a></div>
-<p>First the original ending disappears. The model reads the prompt and picks four hidden positions per round. It samples a token at each of those positions. Earlier choices stay fixed.</p>
+<p>First the reference continuation disappears. The model reads the prompt and picks four hidden positions per round. It samples a token at each of those positions. Earlier choices stay fixed.</p>
 <div class="replay">
 <object id="sequence" data="figures/denoising.svg" type="image/svg+xml" aria-label="Animated story generation with a masked hybrid model"><a href="figures/denoising.svg">Open the animation</a></object>
 <div class="transport">
@@ -117,8 +117,8 @@
 <a id="rawTrace" href="#">See the recorded decisions ↗</a></div>
 </div></section>
 <section class="band" id="stories" aria-labelledby="sampleTitle">
-<div class="split"><div><div class="eyebrow">Validation &nbsp; / &nbsp; Same prompt</div><h2 id="sampleTitle">How does the story end?</h2></div>
-<label>Story <select id="storyIndex" aria-label="Fixed validation story"></select></label></div>
+<div class="split"><div><div class="eyebrow">Validation &nbsp; / &nbsp; Same prompt</div><h2 id="sampleTitle">What comes next?</h2></div>
+<label>Passage <select id="storyIndex" aria-label="Fixed validation passage"></select></label></div>
 <p id="readerStatus" role="status">Loading the recorded validation examples…</p>
 <div id="reader" hidden>
 <div class="passage"><div><b>What both models see</b><p id="samePrefix"></p></div>
@@ -128,7 +128,7 @@
 <article><label>Model B <select id="modelB"></select></label><div id="answerB"></div></article></div>
 <div class="split"><h3>Which tokens did they predict?</h3>
 <div class="keyed"><span class="hit">✓ Correct</span><span class="miss">× Other choice</span></div></div>
-<p class="note">This separate test reveals each true token after scoring it. Select a position to see the model’s top choice and the probability it gave the original token. Spaces inside quotation marks matter. <a href="figures/next-token.gif">Compare five masked models on the first story (GIF) ↗</a></p>
+<p class="note">This separate test reveals each true token after scoring it. Select a position to see the model’s top choice and the probability it gave the original token. Spaces inside quotation marks matter. <a href="figures/next-token.gif">Compare five masked models on the first passage (GIF) ↗</a></p>
 <div id="inspection" aria-live="polite"></div><div id="strips"></div>
 <p class="note" id="storyScore"></p>
 </div></section>
@@ -175,7 +175,7 @@
 <p class="copy">The bag was in the hall. The box was in the shed. Jo left the key in the <b>bag</b>. The key should be in the <b>hall</b>. Change “bag” to “box” in the last fact and the correct answer becomes <b>shed</b>. This illustrates the task. The measured pairs use balanced one-token alternatives.</p>
 <p id="probeScope" class="copy"></p>
 <div class="table"><table id="probeRows" aria-label="Accuracy on both members of a fact pair"></table></div>
-<p class="copy">The models could sometimes succeed by choosing the only location mentioned. When both locations were present, every masked model on this seed fell below the observed random guesses. Removing the key fact gives identical prompts with opposite answers, so a deterministic prediction must miss at least one.</p>
+<p class="copy">For recall and deductions where a location changes, choosing the only answer option mentioned in the prompt solves the pair. Another location appears as a distractor. When both answer options appeared, every masked model on this seed scored below the displayed random guesses. Removing the key fact gives identical prompts with opposite answers, so a deterministic prediction must miss at least one.</p>
 <h3>What if we switch off a path after training?</h3>
 <p id="intactScore" class="copy"></p>
 <div class="table"><table id="interventionRows" aria-label="Changes to one frozen masked hybrid"></table></div>
@@ -234,7 +234,7 @@ uv run reslab serve</code></pre>
 <div class="split"><p class="note" id="axisnote"></p><span id="clock" class="note"></span></div>
 <div id="example"></div>
 <details id="events" hidden><summary>Recent local activity</summary><pre id="terminal"></pre></details>
-<div id="controls" hidden><h3>Frozen validation controls</h3><div id="comparisons"></div><p class="note">Each value shows changed loss minus intact loss in nats per hidden token. Positive changes indicate worse predictions. The gate swap compares swapped with matched role means on masked reconstruction. The 95% intervals resample paired stories for this checkpoint. They exclude training variation.</p></div></section>
+<div id="controls" hidden><h3>Frozen validation controls</h3><div id="comparisons"></div><p class="note">Continuation controls show changed loss minus intact loss in nats per target token. The gate swap instead compares swapped with matched role means on masked reconstruction, in nats per masked token. Positive changes indicate worse predictions. The 95% intervals resample paired passages for this checkpoint. They exclude training variation.</p></div></section>
 <section class="band" id="reads" aria-labelledby="readTitle" hidden>
 <div class="split"><div><div class="eyebrow">Direct hybrid &nbsp; / &nbsp; Frozen weights</div><h2 id="readTitle">What reaches each layer?</h2></div>
 <label>Checkpoint <select id="readRun"></select></label></div>
