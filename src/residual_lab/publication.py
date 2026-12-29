@@ -29,7 +29,8 @@ from .profiles import publish as publish_profiles
 from .readme_media import export
 from .reports import REPORTS
 from .seed_plot import seed_figure, seed_note
-from .template_cues import note as cue_note, publish as publish_cues
+from .template_cues import note as cue_note
+from .template_cues import publish as publish_cues
 from .trajectories import publish_trajectories
 from .validation_effects import publish_validation
 

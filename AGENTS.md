@@ -46,9 +46,18 @@ uv run --frozen python -m pytest -q tests/test_window_scope.py tests/test_audit_
 # Rebuild README and media only (fast check after editing templates/overview.md)
 uv run --frozen python -m residual_lab.readme
 
-# Run Python and Node tests. GPU-only tests skip when CUDA is unavailable.
-uv run --frozen python -m pytest -p no:cacheprovider -q
+# For an archive-only review use the guarded selection, even on a CPU-only machine.
+$env:CUDA_VISIBLE_DEVICES = "-1"
+uv run --frozen python scripts/test_archives.py
+uv run --frozen python scripts/check_archive_release.py
 node --test tests/chat.test.js
+```
+
+Only when model execution is permitted, use the general test suite and local server.
+
+```powershell
+# The full suite includes CPU model execution. GPU-only tests skip when CUDA is unavailable.
+uv run --frozen python -m pytest -p no:cacheprovider -q
 
 # Serve the local read-only explorer (no GPU required)
 uv run --frozen reslab serve
@@ -60,5 +69,6 @@ uv run --frozen reslab serve
 - **Keep `README.md` synchronized:** Edit `templates/overview.md` or `src/residual_lab/readme.py`, never hand-edit `README.md` directly. Do not use `<details>` tags or duplicate image paths in `README.md`, and ensure every inline `docs/figures/*` image in `README.md` is also included via `readme.guide()` in `summary.md` and the Hugging Face model card.
 - **No AI attribution in `README.md`, `docs/index.html`, model cards, Git commits, PRs, or issues.** The AI provenance statement belongs solely in the dedicated `AI statement` block at the bottom of `reports/paper.html` / `reports/paper.pdf`.
 - **Workflow:** Make changes on a feature branch, split commits into clean functional units, verify `uv run --frozen reslab render` (zero PDF/poster overflow, zero browser errors) and all Python + Node.js tests pass, then merge via pull request.
-- For a CPU-only audit, set `$env:CUDA_VISIBLE_DEVICES = "-1"` before launching any subprocesses. Use the direct test commands above and report skips explicitly. [The training preflight](src/residual_lab/cli.py) requires GPU checks and writes a training verification record. Keep it separate from [CPU replay](reports/reviews/independent-audit.md).
+- For a CPU-only audit, set `$env:CUDA_VISIBLE_DEVICES = "-1"` before launching any subprocesses. If inference is excluded, follow [the archive-only workflow](docs/guide.md#audit-without-training-or-inference). It supersedes the general test command above. Hiding CUDA alone permits CPU inference. Report exclusions explicitly. [The training preflight](src/residual_lab/cli.py) requires GPU checks and writes a training verification record. Keep it separate from [CPU replay](reports/reviews/independent-audit.md).
+- Treat [the template shortcut](reports/template-cues.md) and [the deletion checks](reports/reviews/statistical-inference-2026-12-29.md) as post hoc. Preserve the registered endpoints. Use fresh assignments and templates for any future claim of two-fact deduction. Report the full seed test family with its [adjustments](results/independent-audit/2026-12-29/secondary.json).
 - For an independent calculation from archived token scores, [reconstruct the local panels](docs/guide.md#get-the-code-and-data) before running [the statistical checker](scripts/check_statistics.py). See [requirements and commands](reports/reviews/independent-audit.md#reproduce-the-checks). Determine zero inclusion from the endpoints of the reported interval. A separate test can disagree, as in the [FineWeb-Edu analysis](reports/audit-sensitivity.md).

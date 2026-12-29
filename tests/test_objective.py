@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 import torch
 
-from residual_lab.model import Transformer
 from residual_lab.objective import corrupt, learning_rate, loss, optimizer, panels
 
 
@@ -40,6 +39,8 @@ def test_corrupt(family, n):
 
 def test_tiers_and_optimizer_groups():
     """Only dense backbone matrices decay. The final update is one tenth peak LR."""
+    from residual_lab.model import Transformer
+
     net = Transformer("hybrid", 17, layers=2, width=16, heads=2, ffn=32)
     opt = optimizer(net)
     for group in opt.param_groups:

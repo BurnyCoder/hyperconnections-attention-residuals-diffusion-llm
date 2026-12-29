@@ -369,7 +369,7 @@ def pairwise(cells, intervals):
     return len(p)
 
 
-def main():
+def main(out=OUT):
     """Link frozen target panels and each published summary back to the same score rows."""
     setup_log("statistics")
     manifest = read(DATA / "manifest.json")
@@ -469,7 +469,7 @@ def main():
         seed_t_p=extra["test"]["D"]["p_seed"],
         seed_t_ci=extra["test"]["D"]["seed_ci"],
     )
-    write(OUT, result)
+    write(out, result)
     logging.info("Verified %s", result)
 
 
