@@ -1,0 +1,110 @@
+{
+  "panels": {
+    "test": {
+      "published": {
+        "tests": 21,
+        "nominal": 11,
+        "bh_min": 0.05095392495130002,
+        "bh_rejections": 0,
+        "holm_min": 0.0894291460568167,
+        "holm_rejections": 0
+      },
+      "expanded": {
+        "tests": 24,
+        "nominal": 12,
+        "bh_min": 0.05095392495130002,
+        "bh_rejections": 0,
+        "holm_min": 0.10220473835064767,
+        "holm_rejections": 0
+      },
+      "floor_active": [
+        "ar.M-J",
+        "ar.S",
+        "masked.A-J"
+      ]
+    },
+    "transfer": {
+      "published": {
+        "tests": 21,
+        "nominal": 2,
+        "bh_min": 0.2687169424416847,
+        "bh_rejections": 0,
+        "holm_min": 0.4450664044268428,
+        "holm_rejections": 0
+      },
+      "expanded": {
+        "tests": 24,
+        "nominal": 3,
+        "bh_min": 0.25936591251181484,
+        "bh_rejections": 0,
+        "holm_min": 0.5086473193449632,
+        "holm_rejections": 0
+      },
+      "floor_active": [
+        "masked.S",
+        "three_way"
+      ]
+    }
+  },
+  "influence": {
+    "documents": 2048,
+    "per_seed": {
+      "17": {
+        "mean": 0.02849486144094597,
+        "min": 0.028175218353476635,
+        "max": 0.02884588739091117,
+        "nonpositive_after_deletion": 0
+      },
+      "29": {
+        "mean": 0.005746106685668356,
+        "min": 0.005343049097516621,
+        "max": 0.006360461196748893,
+        "nonpositive_after_deletion": 0
+      },
+      "43": {
+        "mean": 0.00019340750362432414,
+        "min": -0.00025685522234610513,
+        "max": 0.0005298087887479467,
+        "nonpositive_after_deletion": 31
+      }
+    },
+    "pooled": {
+      "mean": 0.01147812521007955,
+      "min": 0.011285408838208416,
+      "max": 0.011714300759005793,
+      "nonpositive_after_deletion": 0
+    },
+    "pooled_ci": [
+      0.007000284154305066,
+      0.016089142912372994
+    ],
+    "without_seed": {
+      "17": 0.00296975709464634,
+      "29": 0.014344134472285146,
+      "43": 0.017120484063307163
+    },
+    "without_seed_ci": {
+      "17": [
+        -0.0025545642452606166,
+        0.008567618883891338
+      ],
+      "29": [
+        0.008955090542262125,
+        0.01983952602173385
+      ],
+      "43": [
+        0.01155639126546615,
+        0.022848219853837188
+      ]
+    },
+    "draws": 10000,
+    "bootstrap_seed": 2026
+  },
+  "transfer_subgroup_rows": 55,
+  "paired": {
+    "tests": 12,
+    "alpha": 0.05,
+    "holm_rejections": 8,
+    "min_sign_p": 0.25
+  }
+}
