@@ -15,7 +15,7 @@
 <section class="overview" aria-labelledby="studyTitle">
 <div class="eyebrow"><span class="dot"></span> Language modeling &nbsp; / &nbsp; TinyStories</div>
 <h1 id="studyTitle">How layers<br><em>remember.</em></h1>
-<p class="lead" id="mainFinding">On TinyStories, the hybrid beat plain diffusion and diffusion with AttnRes. With mHC alone, both diffusion models trained faster. Neither small loss advantage over the hybrid was statistically significant after Holm correction or across training seeds.</p>
+<p class="lead" id="mainFinding">On TinyStories, the hybrid beat plain diffusion and diffusion with AttnRes. With mHC alone, both diffusion models trained faster. Neither small loss advantage over the hybrid passed the Holm-adjusted document test or the exact seed sign test.</p>
 <div class="actions"><a class="button" href="#highlights">See the evidence ↓</a><a class="chat-link" href="chat.html">Chat with models →</a><a href="paper.html">Read the paper ↗</a></div>
 <noscript><p>JavaScript enables the interactive tables. The <a href="paper.html#start">paper</a> includes the same scores, examples and comparisons.</p></noscript>
 </section>
@@ -176,6 +176,7 @@
 <p id="probeScope" class="copy"></p>
 <div class="table"><table id="probeRows" aria-label="Accuracy on both members of a fact pair"></table></div>
 <p class="copy">For recall and deductions where a location changes, choosing the only answer option mentioned in the prompt solves the pair. Another location appears as a distractor. When both answer options appeared, every masked model on this seed scored below the displayed random guesses. Removing the key fact gives identical prompts with opposite answers, so a deterministic prediction must miss at least one.</p>
+<p class="copy"><span id="templateNote"></span> <a href="https://github.com/BurnyCoder/hyperconnections-attention-residuals-diffusion-llm/blob/main/reports/template-cues.md">See the swapped example</a></p>
 <h3>What if we switch off a path after training?</h3>
 <p id="intactScore" class="copy"></p>
 <div class="table"><table id="interventionRows" aria-label="Changes to one frozen masked hybrid"></table></div>

@@ -249,7 +249,8 @@ def secondary_findings(records):
         f"candidate location appeared and {span('container')} when both appeared. "
         f"Across both deduction subsets, the same random guesses scored {span('coin')} for each model, versus "
         f"{span('removed')} with the decisive fact hidden. Mentioning only the correct candidate "
-        "allows a shortcut. These prompts cannot establish general reasoning ability."
+        "allows a shortcut. Even with both locations present, the template can reveal the answer. "
+        "These prompts cannot establish general reasoning ability."
     )
     rows = [["Test · Fact changes", probes]]
     grouped = [r for r in records if "speed" in r]

@@ -46,6 +46,7 @@ function showComparison(){
   for(const choice of choices)choice.onclick=()=>select(choice.dataset.metricView);
   select([...choices].find(el=>el.getAttribute("aria-pressed")==="true").dataset.metricView);
   showTable("probeRows",view.probes);
+  byId("templateNote").textContent=data.template_note || "";
   showTable("interventionRows",view.interventions);
   byId("probeScope").textContent="Masked models, seed "+view.seed+". A pair counts only if both answers are correct. Recall asks for a stated fact. Deduction links an object to its container and then to a location. The last column isolates deduction pairs with both candidate locations present. Higher accuracy is better.";
   byId("intactScore").textContent="The original T01 checkpoint scored "+view.interventions.intact+" nats per target token on validation. A positive change means higher mean loss on the reference continuations. The intervals resample paired passages with the weights fixed.";

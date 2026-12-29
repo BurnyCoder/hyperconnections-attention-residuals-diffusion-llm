@@ -76,7 +76,8 @@ def panel_markdown(analysis, reports):
             "\n\n### Fact changes and generation speed\n\n"
             f"![Accuracy on both questions when the location or container changes, with generation speed ratios and loss differences]({root}docs/figures/paired-controls.svg)"
             f"\n\n[All controls, paired intervals and generation settings]({reports}endpoints.md) · "
-            f"[Why one subset permits a shortcut]({reports}reviews/06-reasoning-cues.md)"
+            f"[Mentioned locations]({reports}reviews/06-reasoning-cues.md) · "
+            f"[Order shortcut with both locations present]({reports}template-cues.md)"
         )
     return (
         "\n\n### Held-out gains by objective\n\n"
@@ -145,7 +146,9 @@ def experiment(record):
             "### Paired reasoning",
             "A pair requires both answers to be correct. Intact uses the facts. Removed uses identical context "
             "for opposite answers. Coin is a simulated fair guess on each question. The location and container "
-            "rows subdivide the deduction task. See the [shortcut analysis](../../reviews/06-reasoning-cues.md).",
+            "rows subdivide the deduction task. The [mentioned location](../../reviews/06-reasoning-cues.md) "
+            "can give away the answer. Even with both locations present, a [template rule](../../template-cues.md) "
+            "solves the original pairs without linking the facts. Use these scores only to describe behavior on this set.",
             table(controls, ["Task", "Condition", "Pairs", "Individual", "Both", "95% interval for both"]),
             "### Generation",
             "Loss uses the fixed timing subset of reference continuations. Latencies cover a full batch. "

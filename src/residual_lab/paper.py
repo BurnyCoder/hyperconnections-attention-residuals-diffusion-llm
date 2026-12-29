@@ -138,13 +138,12 @@ def manuscript(data, validation=None, profiles=None):
         audit_d = audit.get("primary_D")
         seed_caveat = ""
         if audit_d:
-            rp = audit["robust_p_seed"]
-            p_sub = max(rp["masked.S"], rp["block.S"])
+            rp = audit["unadjusted_seed_p"]
             seed_caveat = (
                 f" Across seeds, D varied widely (SD {primary['sd']:.5f}, t₂ p = {audit_d['p_seed']:.3f}, "
-                f"SE_total = {audit_d['se_total']:.5f}, illustrative power {100 * audit_d['power_at_3']:.1f}%; "
-                f"document intervals cross zero for seeds 29 and 43). Sub-additivity (unadjusted p_seed ≤ {p_sub:.3f}) and AR mHC−hybrid "
-                f"(unadjusted p_seed = {rp['ar.M-J']:.3f}) held across all 3 seeds."
+                f"95% seed CI {signed(audit_d['seed_ci'][0])} to {signed(audit_d['seed_ci'][1])}). "
+                f"None of {len(rp)} exploratory story seed tests passed Holm correction at 5%. "
+                "A template shortcut solved every container-change pair without linking the facts."
             )
         message = (
             f"We compared {len(sizes)} residual designs in {data['evaluated']} Transformers "
@@ -323,7 +322,8 @@ def manuscript(data, validation=None, profiles=None):
                 Neither comparison establishes generality across domains or scripts.</p>
                 <p class="note">{link("reports/validation-effects.md", "Validation estimates")} ·
                 {link("reports/endpoints.md#paired-effects", "Held-out estimates")} ·
-                {link("reports/reviews/38-completed-matrix.md", "Checks and limitations")}</p>""",
+                {link("reports/reviews/38-completed-matrix.md", "Checks and limitations")} ·
+                {link("reports/reviews/statistical-inference-2026-12-29.md", "Deletion checks")}</p>""",
             )
         if report := data.get("completed_models"):
             page(
@@ -837,15 +837,48 @@ def manuscript(data, validation=None, profiles=None):
                 ]
             )
         min_bh_q = min(v["bh_q_seed"] for v in test_au.values() if "bh_q_seed" in v)
+        nominal = sum(v["p_seed"] < 0.05 for v in test_au.values())
+        min_holm = min(v["holm_p_seed"] for v in test_au.values())
         page(
             "Appendix D · Independent audit · seed uncertainty",
             f"""<h2>Post hoc hierarchical uncertainty, power &amp; seed sensitivity</h2>
-            <p>The bootstrap fixes the weights. SE_doc describes variation over documents. Following the distinction between uncertainty sources {cite(17)}, we estimate SE_total using a <a href="https://arxiv.org/pdf/1106.2125">crossed model</a>. Our conservative floor at the larger marginal estimate is a local choice. Tags mark whether the unadjusted document interval excludes zero (sig) or includes it (ns). Pow(3) and N80 assume the observed standardized effect is true. These hypothetical t-test scenarios give power with three seeds and the count for 80% power. Wilcoxon tests use paired documents.</p>
+            <p>The bootstrap fixes the weights. SE_doc describes variation over documents. Following the distinction between uncertainty sources {cite(17)}, we estimate SE_total using a <a href="https://arxiv.org/pdf/1106.2125">crossed model</a>. The floor at the larger marginal estimate is a study choice with no coverage guarantee. Tags mark whether the unadjusted document interval excludes zero (sig) or includes it (ns). Pow(3) and N80 assume the observed standardized effect is true. These hypothetical t-test scenarios give power with three seeds and the count for 80% power. Wilcoxon tests use paired documents.</p>
             <div class="hardware">{html_table(["Contrast", "Seed 17", "Seed 29", "Seed 43", "SE_total (ratio)", "Seed p", "Pow(3) (N80)", "Wilcoxon p"], key_rows)}</div>
-            <p>On primary contrast D, Seed 17 accounts for <b>{100 * test_au['D']['per_seed']['17']['mean'] / (3 * test_au['D']['mean']):.1f}%</b> of the three-seed sum and document intervals for seeds 29 and 43 include zero (t₂ p = {test_au['D']['p_seed']:.3f}; seed 95% CI {signed(test_au['D']['seed_ci'][0])} to {signed(test_au['D']['seed_ci'][1])}; Pow(3) = {100 * test_au['D']['power_at_n']:.1f}%, N80 = {test_au['D']['seeds_for_80pct_power']}; masked.M-J N80 = {test_au['masked.M-J']['seeds_for_80pct_power']}). None of the {len(test_au)} selected contrasts clears seed-level BH-FDR at n = 3 (min q = {min_bh_q:.4f}), though both diffusion interactions, the masked minus AR interaction (three_way) and AR mHC−hybrid show unadjusted p_seed ≤ {max(test_au['masked.S']['p_seed'], test_au['three_way']['p_seed'], test_au['block.S']['p_seed'], test_au['ar.M-J']['p_seed']):.3f} and 3/3 consistent signs. Trimming checks sensitivity to extreme observations. It cannot rule out influence.</p>
+            <p>For D, seed 17 accounts for <b>{100 * test_au['D']['per_seed']['17']['mean'] / (3 * test_au['D']['mean']):.1f}%</b> of the sum. Document intervals include zero for seeds 29 and 43. The seed t-test gives p = {test_au['D']['p_seed']:.3f}, 95% CI {signed(test_au['D']['seed_ci'][0])} to {signed(test_au['D']['seed_ci'][1])}. Hypothetical power is {100 * test_au['D']['power_at_n']:.1f}% for D. N80 is {test_au['D']['seeds_for_80pct_power']} for D and {test_au['masked.M-J']['seeds_for_80pct_power']} for masked.M-J. Across the full exploratory TinyStories family, {nominal} of {len(test_au)} seed tests have unadjusted p &lt; 0.05. None passes Holm or Benjamini–Hochberg correction at 5% (minima {min_holm:.4f} and {min_bh_q:.4f}). Both diffusion interactions, three_way and AR mHC−hybrid have consistent signs. Trimming alone cannot rule out influence.</p>
             <p class="note">{link("reports/reviews/42-independent-audit.md", "Audit 1")} · {link("reports/reviews/43-deep-scientific-audit.md", "Earlier review")} · {link("reports/audit-sensitivity.md", "Tables")} · {link("results/audit-sensitivity.json", "Data")} · {link("reports/reviews/independent-audit.md", "CPU replay and review")}</p>""",
         )
         tb = audit_full["transfer_bytes"]
+        influence = data["audit_sensitivity"]["influence"]
+        omitted = [
+            [seed, signed(row["mean"]), str(row["nonpositive_after_deletion"]),
+             signed(influence["without_seed"][seed]),
+             " to ".join(map(signed, influence["without_seed_ci"][seed]))]
+            for seed, row in influence["per_seed"].items()
+        ]
+        page(
+            "Appendix D · Sensitivity to individual observations and template cues",
+            f"""<h2>Which parts of the evidence are fragile?</h2>
+            <p>These are post hoc checks of saved scores and task text. No model was run for this review.
+            The full, prespecified sample still determines the primary result.</p>
+            <h3>Omitting a story or a seed</h3>
+            <p>First omit each of the {influence['documents']:,} stories in turn from every matched model.
+            Count how often the gain difference D for a given seed is no longer positive.
+            Separately omit each entire training seed and resample documents with the two remaining seeds fixed.</p>
+            {html_table(["Seed", "D", "Nonpositive after one omission", "D without seed", "95% document CI"], omitted)}
+            <p>All values of D are in nats per target token. The mean over seeds stayed between
+            {signed(influence['pooled']['min'])} and {signed(influence['pooled']['max'])} after any single story omission.
+            The all-positive sign condition is more fragile than the mean. These overlapping subsets are not independent replications.</p>
+            <h3>Can word order give away the answer?</h3>
+            <p>{escape(data["template_note"])}</p>
+            <p>The rule uses the placement container, sentence order and the positions of the location words
+            in the generator’s fixed list. Swapping the subjects of the location statements reverses the correct
+            answer while preserving these cues. Future tests should include both assignments at fixed order
+            and use unseen templates.</p>
+            <p class="note">{link("reports/reviews/archive-audit-2026-12-29.md", "Review and scope")} ·
+            {link("reports/reviews/statistical-inference-2026-12-29.md", "Deletion calculations")} ·
+            {link("reports/template-cues.md", "Example and counterexample")} ·
+            <a href="https://aclanthology.org/2020.acl-main.442/">CheckList</a></p>""",
+        )
         sk = audit_full["sinkhorn"]["by_design"]
         ri = audit_full["reasoning_invariance"]
         tp = audit_full["training_protocol"]

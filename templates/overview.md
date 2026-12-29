@@ -22,6 +22,8 @@ We trained [{{RUNS}} small Transformers](#completed-models-by-objective) in PyTo
 
 ## What did we measure?
 
+**[Independent review of the archived evidence](reports/reviews/archive-audit-2026-12-29.md).** The hybrid helped masked diffusion more than autoregression on the original test panel. That advantage was small on one seed and sensitive to individual stories. A separate [check of the reasoning questions](reports/template-cues.md) found an answer shortcut even when both locations appear.
+
 {{WINDOW_SCOPE}}
 
 We select [one passage per story](results/data/test.json), show its first {{PREFIX}} tokens and hide the next {{TARGETS}}. The [passage](src/residual_lab/corpus.py) can start or end within the story. A **token** can be a word, part of a word or punctuation. Before revealing each hidden token, we record the probability the model gave it. The score is the average negative log probability, in nats per token. A model can earn a better score even if its first choice stays the same.
@@ -126,6 +128,8 @@ The [data pipeline](src/residual_lab/corpus.py) screens overlapping stories and 
 | The bag was in the hall. The box was in the shed. Jo left the key in the **box**. | The key was in the … | shed |
 
 This is an illustration. In each [scored pair](src/residual_lab/probes.py), the two prompts have equal token lengths, and the correct choice switches between two single-token locations. The [scorer](src/residual_lab/evaluate.py) compares their log probabilities at the first answer position. Both choices must be strictly correct for the pair to earn credit. The evaluation also removes the decisive fact and compares with random choices. [A prompt audit](reports/reviews/06-reasoning-cues.md) found that some items can be answered by preferring the only candidate location in the story. We report the original combined score alongside the subset where both candidate locations appear. These probes cannot establish broad reasoning ability.
+
+**[What the two-location questions can show](reports/template-cues.md).** {{TEMPLATE_NOTE}}
 
 **How often did both answers change correctly?** Higher is better here. These are the masked models on seed {{SEED}}. Recall asks for a stated location. Deduction connects an object to its container and then to a location. The last column isolates the deduction pairs where both possible locations appear.
 
@@ -281,7 +285,7 @@ The scheduled matrix is complete. These are proposals for a new study.
 
 - [ ] Register the hybrid versus mHC comparison on fresh training seeds and previously unseen stories.
 - [ ] Give each design the same training time to test whether the small loss differences survive a fixed compute budget.
-- [ ] Build fact-change tests where both candidate locations always appear and balance the order of the alternatives.
+- [ ] Build fact-change tests where both candidate locations always appear. Balance answer order and include both container assignments at each fixed sentence and location order. Test on unseen templates.
 - [ ] Vary mixer weight decay and the number of Sinkhorn iterations separately. Compare [mHC-lite](https://arxiv.org/abs/2601.05732), vary learning rates across architectures, and evaluate transfer on additional domains. Plan seed counts from a meaningful effect size and several plausible variances. See [illustrative power calculations](reports/audit-sensitivity.md).
 
 ## Detailed results
@@ -345,7 +349,7 @@ The [interactive figure](https://burnycoder.github.io/hyperconnections-attention
 
 ### Can a better prediction save time?
 
-The [compute report](reports/compute.md) gives remaining training time by seed, a separate evaluation allowance and a GPU energy estimate from the recorded power samples. Open **Time and energy** in the [training monitor](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/#monitor) to compare timing assumptions.
+The [compute report](reports/compute.md) gives remaining training time by seed, a separate evaluation allowance and a GPU energy estimate from the recorded power samples. Compare the measurements in [Hardware and energy]({{PAGES}}#hardware).
 
 The [first block hybrid](reports/reviews/15-T09.md) had lower validation loss than the full masked hybrid and took about twice as long to train. Removing either read also hurt prediction in this model. Comparing the two hybrids changes the training objective. To estimate what adding the residual methods did, compare each hybrid with its own standard baseline.
 

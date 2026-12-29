@@ -86,7 +86,8 @@ def summary(data, reports="reports/"):
         )
     return (
         "## Model sizes\n\n"
-        "A parameter is a number the model can learn. Each row gives the count for **one model**. "
+        "Each row counts the scalar entries of trainable tensors for **one model**. "
+        "Some entries have no effect on a given objective. "
         "The same design has the same size across masked diffusion, block diffusion, autoregression "
         "and all seeds. Each run trains its own weights.\n\n"
         + table(rows, ["Residual design", "Parameters", "Extra vs. standard", "Increase"])
@@ -121,6 +122,8 @@ def publish(data):
 The five designs span **{span(data["sizes"])} parameters**. Each table uses the first masked checkpoint of that design. The [builder](../src/residual_lab/engine.py) selects the same network for a given residual design regardless of the objective or seed. The [run matrix](../README.md#ordered-run-matrix) lists all {len(data["runs"])} runs and their recorded status.
 
 The [training code](../src/residual_lab/train.py) sums the number of elements in [PyTorch model parameters](https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module.parameters). The [optimizer](../src/residual_lab/objective.py) includes every named parameter. The [Transformer](../src/residual_lab/model.py) reuses the text rows of the input embedding to predict the next token or fill a blank. Its {total([embed]):,} entries count once, including the input-only start and mask rows. The count excludes fixed position and attention buffers, gradients, cached activations and optimizer state.
+
+These totals measure stored parameters. They do not measure independent degrees of freedom. The [training inputs](../src/residual_lab/objective.py) use the start row only for autoregression and the mask row only for diffusion. At the [first depth read](../src/residual_lab/model.py) in AttnRes and the direct hybrid, the embedding is the sole source. Its [softmax weight](../src/residual_lab/residuals.py) is always one, so that query receives no gradient from the loss.
 
 For an independent check, we verify the SHA-256 digest of each reference checkpoint and sum the products of its [Safetensors dimensions](https://huggingface.co/docs/safetensors/metadata_parsing). The star in a name stands for repeated layer indices. All stored weight tensors use FP32. Count and memory usage are different measurements. See [training resources](progress.md).
 
