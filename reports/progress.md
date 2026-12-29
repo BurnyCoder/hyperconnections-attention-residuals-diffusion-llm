@@ -1,6 +1,6 @@
 # Research progress
 
-Snapshot 2026-12-27T22:24:27.992+00:00. [Local monitor](http://127.0.0.1:8765/) · [Published explorer](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/)
+Snapshot 2026-12-29T15:48:42.249+00:00. [Local monitor](http://127.0.0.1:8765/) · [Published explorer](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/)
 
 The [first analysis](../results/first-wave/analysis.json) was available before the researcher requested [all remaining runs](amendments.md#completing-the-registered-matrix-after-seeing-test-scores). The same panels are reused. The joint estimate is conditional on the trained checkpoints.
 
@@ -44,7 +44,7 @@ Relative to each model’s standard residual baseline, masked diffusion improved
 
 With either diffusion objective, the hybrid beat AttnRes alone on every seed. Against mHC alone the result depended on the seed. In block diffusion, one loss outweighed two smaller wins.
 
-**2026-12-27 22:24 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
+**2026-12-29 15:48 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
 
 All 45 scheduled runs are complete. No jobs or waiting time remain. The first 25 covered all of seed 17 and both diffusion objectives on seed 29. The final 20 completed autoregression on seed 29 and all of seed 43 with the same training schedule.
 
@@ -59,7 +59,7 @@ Gain is standard loss minus hybrid loss in nats per token. Positive values mean 
 
 ![Masked minus autoregressive gain on validation and test by seed, with intervals for the mean](../docs/figures/seed-gains.svg)
 
-The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). The intervals resample stories with the models held fixed. Across the three seeds, a paired t-test gives p = 0.316 (seed 95% CI −0.02577 to +0.04873), two-way SE_total = 0.00870 is 3.67× the fixed-weight SE_doc = 0.00237, and Seed 17 accounts for 82.8% of the three-seed sum while the document intervals for seeds 29 and 43 each span zero. [Checks and limitations](reviews/38-completed-matrix.md) · [Independent audit](reviews/42-independent-audit.md)
+The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). Document intervals hold the models fixed. The exploratory paired seed t-test gives p = 0.316 (95% CI −0.02577 to +0.04873). Two-way SE_total = 0.00870 is 3.67× SE_doc = 0.00237. Seed 17 accounts for 82.8% of the sum. Document intervals include zero for seeds 29 and 43. In a post hoc check, omitting one story at a time made the seed 43 difference nonpositive in 31 of 2,048 cases. The overall mean stayed positive. [Checks and limitations](reviews/38-completed-matrix.md) · [Independent audit](reviews/42-independent-audit.md) · [Omitting stories and seeds](reviews/statistical-inference-2026-12-29.md)
 
 ### Completed models by objective
 
@@ -89,7 +89,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 ## Progress and key results
 
-**2026-12-27 22:24 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
+**2026-12-29 15:48 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
 
 **Test · In plain language** · On seeds 17, 29, 43, combining the two paths changed masked diffusion loss from 2.08164 to 2.04494 and autoregressive loss from 1.45639 to 1.43117 nats per token. Masked diffusion improved more, but the autoregressive hybrid still had lower continuation loss.
 
@@ -109,7 +109,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 **Test · FineWeb-Edu** · Positive favors the second design. Masked diffusion (seeds 17, 29, 43), standard − hybrid +0.16196, mHC − hybrid +0.03327 (mean ranking reversed from stories) (ranking changed across seeds), AttnRes − hybrid +0.08671, hybrid − MSAR −0.04922 (ranking changed across seeds). Block diffusion (seeds 17, 29, 43), standard − hybrid +0.04656, mHC − hybrid −0.00192 (ranking changed across seeds), AttnRes − hybrid +0.01205 (ranking changed across seeds), hybrid − MSAR −0.07511. Autoregression (seeds 17, 29, 43), standard − hybrid +0.12290, mHC − hybrid +0.00229 (ranking changed across seeds), AttnRes − hybrid +0.06469, hybrid − MSAR +0.09663.
 
-**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. These prompts cannot establish general reasoning ability.
+**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. Even with both locations present, the template can reveal the answer. These prompts cannot establish general reasoning ability.
 
 **Test · Faster generation** · At batch size one, revealing four high-confidence positions per pass produced 3.13× to 3.99× as many tokens per second as revealing one. Reference loss rose for 30 of 30 diffusion models (change +0.78848 to +0.93979 nats per token on the fixed timing subset). The main score always reveals one position at a time from left to right.
 
@@ -171,7 +171,7 @@ Values are mean held-out loss differences in nats per token. Parentheses count m
 
 ![Accuracy on both questions when the location or container changes, with generation speed ratios and loss differences](../docs/figures/paired-controls.svg)
 
-[All controls, paired intervals and generation settings](endpoints.md) · [Why one subset permits a shortcut](reviews/06-reasoning-cues.md)
+[All controls, paired intervals and generation settings](endpoints.md) · [Mentioned locations](reviews/06-reasoning-cues.md) · [Order shortcut with both locations present](template-cues.md)
 
 ### Remaining training by seed
 
@@ -183,7 +183,7 @@ Values are mean held-out loss differences in nats per token. Parentheses count m
 
 ## Model sizes
 
-A parameter is a number the model can learn. Each row gives the count for **one model**. The same design has the same size across masked diffusion, block diffusion, autoregression and all seeds. Each run trains its own weights.
+Each row counts the scalar entries of trainable tensors for **one model**. Some entries have no effect on a given objective. The same design has the same size across masked diffusion, block diffusion, autoregression and all seeds. Each run trains its own weights.
 
 | Residual design | Parameters | Extra vs. standard | Increase |
 | --- | --- | --- | --- |
@@ -393,3 +393,5 @@ Eval min covers evaluation after loading weights. Gen s counts only synchronized
 
 
 [CPU verification of the released checkpoints and archives](reviews/independent-audit.md)
+
+[Archive review](reviews/archive-audit-2026-12-29.md) · [Sensitivity to individual stories and seeds](reviews/statistical-inference-2026-12-29.md) · [Template shortcut](template-cues.md). This review used saved data without running models. The original training and evaluation records are unchanged.

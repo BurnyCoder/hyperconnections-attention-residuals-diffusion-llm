@@ -52,6 +52,8 @@ With either diffusion objective, the hybrid beat AttnRes alone on every seed. Ag
 
 ## What did we measure?
 
+**[Independent review of the archived evidence](reports/reviews/archive-audit-2026-12-29.md).** The hybrid helped masked diffusion more than autoregression on the original test panel. That advantage was small on one seed and sensitive to individual stories. A separate [check of the reasoning questions](reports/template-cues.md) found an answer shortcut even when both locations appear.
+
 Only 71 of 2,048 test passages reach the story’s last token. The task measures continuation within a fixed window. [Window counts and exploratory split](reports/window-scope.md)
 
 We select [one passage per story](results/data/test.json), show its first 96 tokens and hide the next 32. The [passage](src/residual_lab/corpus.py) can start or end within the story. A **token** can be a word, part of a word or punctuation. Before revealing each hidden token, we record the probability the model gave it. The score is the average negative log probability, in nats per token. A model can earn a better score even if its first choice stays the same.
@@ -168,6 +170,8 @@ The [pilot](results/pilot/P01/timing.json) measured 166.2 ms at the 90th percent
 
 This is an illustration. In each [scored pair](src/residual_lab/probes.py), the two prompts have equal token lengths, and the correct choice switches between two single-token locations. The [scorer](src/residual_lab/evaluate.py) compares their log probabilities at the first answer position. Both choices must be strictly correct for the pair to earn credit. The evaluation also removes the decisive fact and compares with random choices. [A prompt audit](reports/reviews/06-reasoning-cues.md) found that some items can be answered by preferring the only candidate location in the story. We report the original combined score alongside the subset where both candidate locations appear. These probes cannot establish broad reasoning ability.
 
+**[What the two-location questions can show](reports/template-cues.md).** A rule based on word order and word identities solved 128/128 container-change pairs without reading which container was where. Swapping the two container names in the location statements reduced that to 0/128. This post hoc check identifies a shortcut in the questions. It cannot tell us whether any model used it.
+
 **How often did both answers change correctly?** Higher is better here. These are the masked models on seed 17. Recall asks for a stated location. Deduction connects an object to its container and then to a location. The last column isolates the deduction pairs where both possible locations appear.
 
 | Masked model | Condition | Recall | Deduction | Both options present |
@@ -194,13 +198,13 @@ The model size and training data are deliberately small. Matching source tokens 
 
 ### Independent audit highlights
 
-- **How much more did the hybrid help masked diffusion?** The difference in gains over plain residuals (D) averaged +0.01148 nats/token. Seed 17 accounted for 82.8% of the sum. The paired document intervals for seeds 29 and 43 each include zero (document t-test p = 0.151 and 0.961). Across seeds the paired t-test gives p = 0.316, with a 95% interval from −0.02577 to +0.04873. The exploratory standard error allowing for both sources of variation is 0.00870, 3.67 times the document-only estimate of 0.00237.
-- **Exploratory tests.** None of the selected seed tests passed Benjamini–Hochberg correction at 5% (smallest adjusted p = 0.0510). The two diffusion interactions, masked minus AR interaction and AR gain over mHC had unadjusted p ≤ 0.026. If the observed standardized effects were the true effects, estimated power with three seeds would be 12.8% for D and 6.9% for masked mHC minus hybrid. The corresponding 80% scenarios use 16 and 59 seeds. These estimates depend on three observations each.
+- **How much more did the hybrid help masked diffusion?** The difference in gains over plain residuals (D) averaged +0.01148 nats/token. Seed 17 accounted for 82.8% of the sum. The paired document intervals for seeds 29 and 43 each include zero (document t-test p = 0.151 and 0.961). Across seeds the paired t-test gives p = 0.316, with a 95% interval from −0.02577 to +0.04873. The exploratory standard error allowing for both sources of variation is 0.00870, 3.67 times the document-only estimate of 0.00237. [Omitting seed 17](reports/reviews/statistical-inference-2026-12-29.md) leaves D = +0.00297 (paired document interval −0.00255 to +0.00857). This is an exploratory check on the same stories.
+- **Exploratory tests.** 11 of 21 TinyStories seed tests gave unadjusted p < 0.05. None passed Holm or Benjamini–Hochberg correction at 5% (minimum adjusted p values 0.0894 and 0.0510). If the observed standardized effects were the true effects, estimated power with three seeds would be 12.8% for D and 6.9% for masked mHC minus hybrid. The corresponding 80% scenarios use 16 and 59 seeds. These estimates depend on three observations each.
 - **Web transfer.** The screened TinyStories training corpus contains **74/256** byte values; `953/1024` FineWeb-Edu docs (`218/289` in ASCII) contain unseen bytes, and `905/32768` (`2.76%`) scored target tokens contain a byte absent from that corpus. On seen-byte targets (`97.24%`), `masked.M-J` is `+0.02911` (3/3 seeds), yet `317` of the `739` clean-target windows still carry unseen prefix bytes; on the **`422` Clean-128 windows** (zero unseen bytes in prefix or target), `masked.M-J` shrinks to **`+0.01464`** (2/3 seeds), transfer `D` is **`+0.00377`**, and `block.M-J` favors mHC (`−0.01746`).
 - **Finite Sinkhorn normalization.** After 20 cycles the maximum absolute column-sum error was 0.999998 for mHC (T24) and 0.488017 for hybrids (T20). In T36, 12,682 matrices (12.90%) had error above 0.1. Maximum logit ranges were 73.24 (T24) and 39.89 (T21). Both designs excluded mixers from weight decay. This comparison cannot determine its effect.
 - **Changing a fact.** When both candidate locations appeared, the models strictly preferred the same answer when the target container changed in 84.4%–97.7% of pairs per checkpoint (mean 91.3%). Intact prompts had 32 tokens. Masked evaluation used 48 positions versus 128 during training. The effect of that length difference remains unknown.
 - **Microbatch asymmetry, optimizer sensitivity & seed overlap:** Block MSAR (`T43, T44, T45`) used microbatch `8 × 8` vs. `16 × 4` for all other 42 runs (a potential memory confound); under the single peak learning rate (`6e-4`), `T41` peaked at gradient norm `49.74` and seed pairs share an average of `40.6%` of training stories. [Independent audit](reports/reviews/42-independent-audit.md) · [Deep forensic audit](reports/reviews/43-deep-scientific-audit.md) · [Full sensitivity tables](reports/audit-sensitivity.md)
-- **[Independent CPU replay](reports/reviews/independent-audit.md).** On the first final-validation batch of each of 45 checkpoints, CPU predictions matched the archived top token at 22,809 of 23,040 positions given the true earlier tokens. Mean and maximum absolute differences in reference log probability were 0.01007 and 0.08571 nats. Exactly 0 of 720 sampled continuations matched. Different devices can produce different random draws with the same seed.
+- **[Independent CPU replay](reports/reviews/independent-audit.md).** In an earlier replay of the first final-validation batch of each of 45 checkpoints, CPU predictions matched the archived top token at 22,809 of 23,040 positions given the true earlier tokens. Mean and maximum absolute differences in reference log probability were 0.01007 and 0.08571 nats. Exactly 0 of 720 sampled continuations matched. Different devices can produce different random draws with the same seed.
 
 ## Explained in three levels of detail
 
@@ -226,7 +230,7 @@ On TinyStories the direct hybrid achieved lower mean loss than plain residuals a
 
 This study evaluates the direct sum of [manifold-constrained hyper-connections (mHC; Xie et al., 2025)](https://arxiv.org/abs/2512.24880) and [Block Attention Residuals (AttnRes; Kimi Team, 2026)](https://arxiv.org/abs/2603.15031), alongside [Multi-Stream Attention Residuals (MSAR; Qin et al., 2026)](https://arxiv.org/abs/2610.13630), across [MDLM masked diffusion](https://arxiv.org/abs/2406.07524), [BD3-LM block diffusion (block size 16)](https://arxiv.org/abs/2503.09573), and causal AR. Denoising objectives use an unbiased positive-count estimator of the per-token negative evidence lower bound (NELBO) following the time-independent formulation of [Zheng et al. (2024, Prop. 3.1)](https://arxiv.org/abs/2409.02908), and block diffusion enforces packed `[noisy, clean]` staircase attention and block-causal MSAR convolutions (`4, 8, 12` taps) verified by perturbation tests. Common-policy likelihood scoring follows [DUEL (2026)](https://arxiv.org/abs/2603.01367).
 
-The [paired analysis](reports/endpoints.md) estimates differences for trained checkpoints. Exploratory seed tests give unadjusted p ≤ 0.026 for masked.S, three_way, block.S, block.A-J, ar.A-J and ar.M-J. None passes the 5% Benjamini–Hochberg threshold (minimum adjusted p = 0.0510). The primary seed test gives p = 0.316. The crossed estimate of uncertainty for D is 3.67 times the document-only estimate. See [Bouthillier et al.](https://arxiv.org/abs/2103.03098) on sources of variation and [the sensitivity analysis](reports/audit-sensitivity.md) for the variance formula and assumptions.
+The [paired analysis](reports/endpoints.md) estimates differences for trained checkpoints. Of 21 exploratory TinyStories seed tests, the following gave unadjusted p < 0.05 (three_way, masked.G, masked.S, block.G, block.A-J, block.S, block.J-MSAR, ar.G, ar.M-J, ar.A-J, ar.S). None passes the 5% Benjamini–Hochberg threshold (minimum adjusted p = 0.0510). The primary seed test gives p = 0.316. The crossed estimate of uncertainty for D is 3.67 times the document-only estimate. See [Bouthillier et al.](https://arxiv.org/abs/2103.03098) on sources of variation and [the sensitivity analysis](reports/audit-sensitivity.md) for the variance formula and assumptions.
 
 The [finite Sinkhorn calculation](reports/interventions.md) has maximum column error 0.999998 for mHC. Both mHC and the hybrid use the same [mixer decay setting](src/residual_lab/objective.py). Restricting web evaluation to the 422 windows containing only bytes observed in the story corpus gives masked mHC minus hybrid +0.01464 and block mHC minus hybrid −0.01746. The restriction changes which passages are scored. Full tables appear in [reports/audit-sensitivity.md](reports/audit-sensitivity.md), [reports/reviews/42-independent-audit.md](reports/reviews/42-independent-audit.md), and [reports/reviews/43-deep-scientific-audit.md](reports/reviews/43-deep-scientific-audit.md).
 
@@ -338,14 +342,14 @@ The scheduled matrix is complete. These are proposals for a new study.
 
 - [ ] Register the hybrid versus mHC comparison on fresh training seeds and previously unseen stories.
 - [ ] Give each design the same training time to test whether the small loss differences survive a fixed compute budget.
-- [ ] Build fact-change tests where both candidate locations always appear and balance the order of the alternatives.
+- [ ] Build fact-change tests where both candidate locations always appear. Balance answer order and include both container assignments at each fixed sentence and location order. Test on unseen templates.
 - [ ] Vary mixer weight decay and the number of Sinkhorn iterations separately. Compare [mHC-lite](https://arxiv.org/abs/2601.05732), vary learning rates across architectures, and evaluate transfer on additional domains. Plan seed counts from a meaningful effect size and several plausible variances. See [illustrative power calculations](reports/audit-sensitivity.md).
 
 ## Detailed results
 
 [Models and scores](#completed-models-by-objective) · [Progress and results](#progress-and-key-results) · [Held-out comparisons](#held-out-gains-by-objective) · [Cost of completing the matrix](#cost-of-completing-the-matrix) · [Gain and cost](#what-did-the-hybrid-gain-and-cost) · [Progress by seed](#remaining-training-by-seed) · [Training hardware](#measured-training-time-hardware-and-energy) · [Generation costs](#measured-held-out-evaluation-and-generation) · [All scheduled runs](#ordered-run-matrix)
 
-**2026-12-27 22:24 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
+**2026-12-29 15:48 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
 
 All 45 scheduled runs are complete. No jobs or waiting time remain. The first 25 covered all of seed 17 and both diffusion objectives on seed 29. The final 20 completed autoregression on seed 29 and all of seed 43 with the same training schedule.
 
@@ -362,7 +366,7 @@ Gain is standard loss minus hybrid loss in nats per token. Positive values mean 
 
 ![Masked minus autoregressive gain on validation and test by seed, with intervals for the mean](docs/figures/seed-gains.svg)
 
-The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). The intervals resample stories with the models held fixed. Across the three seeds, a paired t-test gives p = 0.316 (seed 95% CI −0.02577 to +0.04873), two-way SE_total = 0.00870 is 3.67× the fixed-weight SE_doc = 0.00237, and Seed 17 accounts for 82.8% of the three-seed sum while the document intervals for seeds 29 and 43 each span zero. [Checks and limitations](reports/reviews/38-completed-matrix.md) · [Independent audit](reports/reviews/42-independent-audit.md)
+The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). Document intervals hold the models fixed. The exploratory paired seed t-test gives p = 0.316 (95% CI −0.02577 to +0.04873). Two-way SE_total = 0.00870 is 3.67× SE_doc = 0.00237. Seed 17 accounts for 82.8% of the sum. Document intervals include zero for seeds 29 and 43. In a post hoc check, omitting one story at a time made the seed 43 difference nonpositive in 31 of 2,048 cases. The overall mean stayed positive. [Checks and limitations](reports/reviews/38-completed-matrix.md) · [Independent audit](reports/reviews/42-independent-audit.md) · [Omitting stories and seeds](reports/reviews/statistical-inference-2026-12-29.md)
 
 ### Completed models by objective
 
@@ -392,7 +396,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 ## Progress and key results
 
-**2026-12-27 22:24 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
+**2026-12-29 15:48 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
 
 **Test · In plain language** · On seeds 17, 29, 43, combining the two paths changed masked diffusion loss from 2.08164 to 2.04494 and autoregressive loss from 1.45639 to 1.43117 nats per token. Masked diffusion improved more, but the autoregressive hybrid still had lower continuation loss.
 
@@ -412,7 +416,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 **Test · FineWeb-Edu** · Positive favors the second design. Masked diffusion (seeds 17, 29, 43), standard − hybrid +0.16196, mHC − hybrid +0.03327 (mean ranking reversed from stories) (ranking changed across seeds), AttnRes − hybrid +0.08671, hybrid − MSAR −0.04922 (ranking changed across seeds). Block diffusion (seeds 17, 29, 43), standard − hybrid +0.04656, mHC − hybrid −0.00192 (ranking changed across seeds), AttnRes − hybrid +0.01205 (ranking changed across seeds), hybrid − MSAR −0.07511. Autoregression (seeds 17, 29, 43), standard − hybrid +0.12290, mHC − hybrid +0.00229 (ranking changed across seeds), AttnRes − hybrid +0.06469, hybrid − MSAR +0.09663.
 
-**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. These prompts cannot establish general reasoning ability.
+**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. Even with both locations present, the template can reveal the answer. These prompts cannot establish general reasoning ability.
 
 **Test · Faster generation** · At batch size one, revealing four high-confidence positions per pass produced 3.13× to 3.99× as many tokens per second as revealing one. Reference loss rose for 30 of 30 diffusion models (change +0.78848 to +0.93979 nats per token on the fixed timing subset). The main score always reveals one position at a time from left to right.
 
@@ -474,7 +478,7 @@ Values are mean held-out loss differences in nats per token. Parentheses count m
 
 ![Accuracy on both questions when the location or container changes, with generation speed ratios and loss differences](docs/figures/paired-controls.svg)
 
-[All controls, paired intervals and generation settings](reports/endpoints.md) · [Why one subset permits a shortcut](reports/reviews/06-reasoning-cues.md)
+[All controls, paired intervals and generation settings](reports/endpoints.md) · [Mentioned locations](reports/reviews/06-reasoning-cues.md) · [Order shortcut with both locations present](reports/template-cues.md)
 
 ### Matched final validation loss
 
@@ -502,7 +506,7 @@ Each model cell shows a run ID and its final loss or training status. A percenta
 
 ## Model sizes
 
-A parameter is a number the model can learn. Each row gives the count for **one model**. The same design has the same size across masked diffusion, block diffusion, autoregression and all seeds. Each run trains its own weights.
+Each row counts the scalar entries of trainable tensors for **one model**. Some entries have no effect on a given objective. The same design has the same size across masked diffusion, block diffusion, autoregression and all seeds. Each run trains its own weights.
 
 | Residual design | Parameters | Extra vs. standard | Increase |
 | --- | --- | --- | --- |
@@ -574,7 +578,7 @@ The [interactive figure](https://burnycoder.github.io/hyperconnections-attention
 
 ### Can a better prediction save time?
 
-The [compute report](reports/compute.md) gives remaining training time by seed, a separate evaluation allowance and a GPU energy estimate from the recorded power samples. Open **Time and energy** in the [training monitor](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/#monitor) to compare timing assumptions.
+The [compute report](reports/compute.md) gives remaining training time by seed, a separate evaluation allowance and a GPU energy estimate from the recorded power samples. Compare the measurements in [Hardware and energy](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/#hardware).
 
 The [first block hybrid](reports/reviews/15-T09.md) had lower validation loss than the full masked hybrid and took about twice as long to train. Removing either read also hurt prediction in this model. Comparing the two hybrids changes the training objective. To estimate what adding the residual methods did, compare each hybrid with its own standard baseline.
 
