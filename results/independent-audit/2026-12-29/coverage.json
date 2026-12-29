@@ -1,0 +1,54 @@
+{
+  "base": "719ea93b9118ecc768a6f0b71933cab57e361b57",
+  "files": 2321,
+  "by_directory": {
+    "config": 5,
+    "docs": 95,
+    "reports": 168,
+    "results": 1911,
+    "root": 9,
+    "scripts": 4,
+    "src": 73,
+    "templates": 4,
+    "tests": 52
+  },
+  "protected_files": 1917,
+  "historical_reviews": 48,
+  "figure_files": 65,
+  "inline_figures": [
+    "hybrid-by-seed.svg",
+    "next-token.gif",
+    "token-replay.svg",
+    "denoising.svg",
+    "chat.png",
+    "stories.png",
+    "social.png",
+    "poster.png",
+    "conference.png",
+    "hybrid.svg",
+    "pipeline.svg",
+    "dashboard.png",
+    "seed-gains.svg",
+    "held-out.svg",
+    "paired-controls.svg",
+    "interventions-T01.svg",
+    "readouts-T01.svg",
+    "validation-gains.svg",
+    "effects.png",
+    "nll-tokens.svg",
+    "nll-tokens-zoom.svg",
+    "training-efficiency.svg"
+  ],
+  "video": "docs/figures/token-replay.mp4",
+  "explorer": {
+    "updates": 737280,
+    "swap_minus_match": {
+      "T01": 0.1762926308438182,
+      "T07": 1.5085417362861335,
+      "T13": 0.13043509097769856,
+      "T19": 1.5927832904271781,
+      "T25": 0.29772979440167546,
+      "T31": 1.6432447112165391
+    }
+  }
+}

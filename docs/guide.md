@@ -10,6 +10,34 @@ The scheduled study is complete. Start with the [run ledger](../reports/progress
 
 To try a checkpoint directly, [open chat in your browser](https://burnycoder.github.io/hyperconnections-attention-residuals-diffusion-llm/chat.html). The same page is available at [local chat](http://127.0.0.1:8765/chat.html) during `uv run reslab serve`. See [model selection, generation and browser verification](chat.md).
 
+## Audit without training or inference
+
+The [independent review](../reports/reviews/archive-audit-2026-12-29.md) separates claims about recorded predictions from claims about what trained models would do on a new panel. You can check the public records on CPU in a full Git checkout with the locked environment. No NVIDIA driver, model downloads, live chat or training preflight are needed for these steps. The [renderer](../src/residual_lab/publication.py) needs a local Chromium browser. Use a clean checkout for rendering because it regenerates publication files in place with a new timestamp.
+
+```powershell
+$env:CUDA_VISIBLE_DEVICES = "-1"
+uv sync --frozen
+uv run --frozen python scripts/verify_secondary.py
+uv run --frozen reslab render
+uv run --frozen python scripts/check_archive_release.py
+uv run --frozen python scripts/test_archives.py
+node --test tests/chat.test.js
+```
+
+The [test selection](../scripts/test_archives.py) excludes model execution and blocks model imports and PyTorch forward calls. Node tests use synthetic scores. The [release check](../scripts/check_archive_release.py) reads saved numerical receipts by default. It compares all explorer rows against their run files and checks preservation against the [pre-review commit](https://github.com/BurnyCoder/hyperconnections-attention-residuals-diffusion-llm/tree/719ea93b9118ecc768a6f0b71933cab57e361b57). The report and [coverage record](../results/independent-audit/2026-12-29/coverage.json) describe the checks.
+
+For the full calculations, start with the original [source files and packed corpus](#get-the-code-and-data) already present. The following commands reuse the saved tokenizer and schedules. The split check requires the pinned Parquet shards. The final command rebuilds the data and score summaries in temporary storage and checks exact agreement with the numerical receipts.
+
+```powershell
+$env:CUDA_VISIBLE_DEVICES = "-1"
+uv run --frozen python scripts/check_frozen_splits.py
+uv run --frozen python -m residual_lab.integrity all
+uv run --frozen python -m residual_lab.score_audit all
+uv run --frozen python scripts/check_archive_release.py --recompute
+```
+
+The [deduction counterexample](../reports/template-cues.md) and [seed omission checks](../reports/reviews/statistical-inference-2026-12-29.md) are post hoc. Historical replay results refer to past runs. The general instructions below include separate data preparation, training and live inference workflows.
+
 ## Get the code and data
 
 Install [Git](https://git-scm.com/downloads), [uv](https://docs.astral.sh/uv/getting-started/installation/) and the NVIDIA driver for a BF16-capable CUDA device. Use a Windows x64 checkout for the locked environment. The paper renderer looks for Microsoft Edge, a local Chromium browser, or Playwright's browser install. The full study was designed for a single RTX 5070 Laptop GPU. Expect substantial local storage for raw data, memory-mapped text, optimizer checkpoints, model weights, logs and evidence. Use the same hardware and software for timing comparisons.

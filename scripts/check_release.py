@@ -52,21 +52,22 @@ def inventory(files, destination):
     write(destination, entries)
 
 
-def verify(index=None):
+def verify(index=None, *, base=BASE):
     """Check all original paths, protected files and visible media on three surfaces."""
-    files = git("ls-tree", "-r", "--name-only", "-z", BASE).rstrip("\0").split("\0")
+    files = git("ls-tree", "-r", "--name-only", "-z", base).rstrip("\0").split("\0")
     missing = [p for p in files if not (ROOT / p).is_file()]
     if missing:
         raise ValueError(f"Missing original files: {missing}")
     if index:
         inventory(files, index)
-    changes = git("diff", "--name-only", BASE, "--", "config", "results", "reports/preregistration.md")
+    changes = git("diff", "--name-only", base, "--", "config", "results", "reports/preregistration.md")
     frozen = [p for p in files if p.startswith(("config/", "results/")) or p == "reports/preregistration.md"]
-    frozen.remove("results/audit-sensitivity.json")
+    if base == BASE:
+        frozen.remove("results/audit-sensitivity.json")
     modified = set(changes.splitlines()).intersection(frozen)
     if modified:
         raise ValueError(f"Changed protected records: {sorted(modified)}")
-    images = FIGURE.findall(git("show", f"{BASE}:README.md"))
+    images = FIGURE.findall(git("show", f"{base}:README.md"))
     publications = {
         "README": (ROOT / "README.md").read_text(encoding="utf-8"),
         "summary": (ROOT / "reports/summary.md").read_text(encoding="utf-8"),
@@ -80,7 +81,7 @@ def verify(index=None):
             raise ValueError(f"Broken image in {surface}")
     for path in ("README.md", "reports/summary.md", "reports/experiments/experiments.md",
                  "docs/index.html", "reports/paper.html", "docs/paper.html"):
-        before = git("show", f"{BASE}:{path}")
+        before = git("show", f"{base}:{path}")
         after = (ROOT / path).read_text(encoding="utf-8")
         for pattern in (r"^#{1,6} .+$", r"^\|", r"<table\b", r"<section\b", r'<img [^>]*?src="([^"]+)'):
             lost = Counter(re.findall(pattern, before, re.M)) - Counter(re.findall(pattern, after, re.M))
@@ -88,7 +89,7 @@ def verify(index=None):
                 raise ValueError(f"{path} lost {lost}")
     counts = Counter(p.split("/", 1)[0] if "/" in p else "root" for p in files)
     return dict(
-        base=BASE,
+        base=base,
         files=len(files),
         by_directory=dict(sorted(counts.items())),
         protected_files=len(frozen),

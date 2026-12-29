@@ -374,7 +374,7 @@ def check_run(row, arrays, codec, prompts, freeze, counts):
     return reasoning(folder, prompts, ev["reasoning"])
 
 
-def main():
+def main(out=RESULTS / "independent-audit" / "data.json"):
     """Emit only aggregate counts, keeping raw texts, frozen scores and seeds unchanged."""
     if not __debug__:
         raise RuntimeError("Run without -O so all consistency checks are active.")
@@ -396,8 +396,7 @@ def main():
         records[row["id"]] = dict(result)
         totals.update(result)
     assert len(records) == sum(len(w["checkpoints"]) for w in waves)
-    out = RESULTS / "independent-audit" / "data.json"
-    out.parent.mkdir(exist_ok=True)
+    out.parent.mkdir(exist_ok=True, parents=True)
     report = dict(
         sources=len(manifest["sources"]),
         corpus_files=len(manifest["artifacts"]),

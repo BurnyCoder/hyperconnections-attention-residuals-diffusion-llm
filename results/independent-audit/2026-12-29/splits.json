@@ -1,0 +1,172 @@
+{
+  "story_rows": 2732634,
+  "protected_stories": 20000,
+  "protected_web": 4096,
+  "cross_pairs": 65363628864,
+  "protected_pairs": 290296560,
+  "training_removed": [
+    814587,
+    889322,
+    963785,
+    1460405,
+    2213520,
+    2308082,
+    2315277,
+    2532410,
+    2656571,
+    2671187
+  ],
+  "protected_removed": [
+    21747,
+    22658,
+    23144,
+    23197,
+    23330
+  ],
+  "web_source_rows": {
+    "21747": 2325,
+    "22658": 28689,
+    "23144": 27836,
+    "23197": 24075,
+    "23330": 5612
+  },
+  "conflicts": [
+    {
+      "protected": 21747,
+      "other": 20625,
+      "exact": false,
+      "span": true,
+      "intersection": 88,
+      "union": 1449
+    },
+    {
+      "protected": 22658,
+      "other": 21547,
+      "exact": false,
+      "span": true,
+      "intersection": 76,
+      "union": 1634
+    },
+    {
+      "protected": 23144,
+      "other": 22127,
+      "exact": false,
+      "span": true,
+      "intersection": 90,
+      "union": 649
+    },
+    {
+      "protected": 23197,
+      "other": 21747,
+      "exact": false,
+      "span": true,
+      "intersection": 102,
+      "union": 1559
+    },
+    {
+      "protected": 23197,
+      "other": 20625,
+      "exact": false,
+      "span": true,
+      "intersection": 88,
+      "union": 878
+    },
+    {
+      "protected": 23330,
+      "other": 21547,
+      "exact": false,
+      "span": true,
+      "intersection": 77,
+      "union": 1550
+    },
+    {
+      "protected": 23330,
+      "other": 22658,
+      "exact": false,
+      "span": true,
+      "intersection": 76,
+      "union": 1507
+    },
+    {
+      "training": 814587,
+      "other": 2381,
+      "exact": false,
+      "span": true,
+      "intersection": 47,
+      "union": 517
+    },
+    {
+      "training": 889322,
+      "other": 1743,
+      "exact": false,
+      "span": true,
+      "intersection": 62,
+      "union": 876
+    },
+    {
+      "training": 963785,
+      "other": 12370,
+      "exact": false,
+      "span": true,
+      "intersection": 68,
+      "union": 675
+    },
+    {
+      "training": 1460405,
+      "other": 6877,
+      "exact": false,
+      "span": true,
+      "intersection": 55,
+      "union": 742
+    },
+    {
+      "training": 2213520,
+      "other": 10916,
+      "exact": false,
+      "span": true,
+      "intersection": 48,
+      "union": 595
+    },
+    {
+      "training": 2308082,
+      "other": 16948,
+      "exact": false,
+      "span": true,
+      "intersection": 52,
+      "union": 587
+    },
+    {
+      "training": 2315277,
+      "other": 17193,
+      "exact": false,
+      "span": true,
+      "intersection": 47,
+      "union": 582
+    },
+    {
+      "training": 2532410,
+      "other": 13619,
+      "exact": false,
+      "span": true,
+      "intersection": 70,
+      "union": 481
+    },
+    {
+      "training": 2656571,
+      "other": 5537,
+      "exact": false,
+      "span": true,
+      "intersection": 60,
+      "union": 578
+    },
+    {
+      "training": 2671187,
+      "other": 15755,
+      "exact": false,
+      "span": true,
+      "intersection": 47,
+      "union": 325
+    }
+  ],
+  "manifest": "e5d7e559bca4b935309eaeada3a76ea82e93ca6dd2b51eebfe09199010c10ef8"
+}

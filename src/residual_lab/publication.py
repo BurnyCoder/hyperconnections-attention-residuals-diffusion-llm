@@ -29,6 +29,8 @@ from .profiles import publish as publish_profiles
 from .readme_media import export
 from .reports import REPORTS
 from .seed_plot import seed_figure, seed_note
+from .template_cues import note as cue_note
+from .template_cues import publish as publish_cues
 from .trajectories import publish_trajectories
 from .validation_effects import publish_validation
 
@@ -57,14 +59,13 @@ def poster(data, tall):
         pd = audit["primary_D"]
         tb = audit["transfer_bytes"]
         sk = audit["sinkhorn"]
-        rp = audit["robust_p_seed"]
-        p_rep = max(rp["masked.S"], rp["three_way"], rp["ar.M-J"])
+        rp = audit["unadjusted_seed_p"]
         measurement = (
             f"<h2>Independent audit &amp; key caveats · {day}</h2>"
             f"<p>Primary D = {pd['mean']:+.5f} is led by Seed 17 ({pd['seed17_share_pct']:.1f}%). "
             f"Document intervals cross zero for seeds 29 and 43. 3-seed p = {pd['p_seed']:.3f}, SE_total = {pd['se_total']:.5f}, "
             f"hypothetical power {100 * pd['power_at_3']:.1f}% / N80 = {pd['seeds_for_80pct_power']}. "
-            f"Masked sub-additivity, its AR contrast &amp; the AR hybrid gain over mHC have unadjusted p ≤ {p_rep:.3f}. FineWeb-Edu Clean-128 "
+            f"None of {len(rp)} exploratory story seed tests passed Holm or BH correction at 5%. FineWeb-Edu Clean-128 "
             f"(n = {tb['windows_clean_128']}) has masked mHC−hybrid of {tb['masked_mj_clean128_mean']:+.5f}; "
             f"maximum Sinkhorn column errors reach {sk['mhc_max_col']:.4f} in mHC alone vs. {sk['hybrid_max_col']:.4f} in hybrids.</p>"
         )
@@ -143,7 +144,8 @@ def browser_for(playwright):
     return playwright.chromium.launch(
         headless=True,
         executable_path=binary,
-        args=["--disable-gpu", "--disable-accelerated-video-decode", "--disable-accelerated-video-encode"],
+        args=["--disable-gpu", "--disable-accelerated-video-decode", "--disable-accelerated-video-encode",
+              "--disable-webgpu", "--disable-webgl"],
     )
 
 
@@ -153,6 +155,8 @@ def static_file(route):
     root = FIGURES.parent.resolve()
     name = urlsplit(route.request.url).path.lstrip("/") or "index.html"
     asset = (root / name).resolve()
+    if asset.suffix in {".onnx", ".safetensors", ".wasm"} or name.startswith(("chat", "inference/")):
+        raise ValueError(f"Unexpected inference resource during publication: {name}")
     if asset.is_relative_to(root) and asset.is_file():
         route.fulfill(path=asset)
     else:
@@ -197,6 +201,8 @@ def render(data):
     data["heldOut"] = held_out_comparison(data["analysis"])
     data["completed_models"] = completed_models(data)
     data["audit_sensitivity"] = publish_audit(data)
+    if data["completed_models"]:
+        data["template_note"] = cue_note(publish_cues())
     data["pairwise"] = publish_pairs(data) if data["completed_models"] else {}
     data["comparison"] = comparison(data)
     if plot := seed_figure(data):
@@ -232,6 +238,8 @@ def render_edition(data, validation, profiles, budget):
         failures = []
         page.on("pageerror", lambda e: failures.append(str(e)))
         origin = "https://study.invalid/"
+        # Builds consume archived examples. A change that attempts live inference must fail.
+        page.route("https://**/*", lambda route: route.abort())
         page.route(origin + "**", static_file)
         page.goto(origin + "?snapshot")
         page.wait_for_selector("#rows tr")
@@ -282,6 +290,8 @@ def render_edition(data, validation, profiles, budget):
         assert page.locator("#combinations tbody tr").count() == 8
         if data.get("comparison"):
             check_comparisons(page, data["comparison"])
+            if page.locator("#templateNote").text_content() != data["template_note"]:
+                raise ValueError("The question caveat differs from the archived check")
         page.wait_for_function("() => Array.from(document.images).every(i=>i.complete && i.naturalWidth)")
         page.screenshot(path=FIGURES / "dashboard.png")
         page.locator("#combinations").screenshot(path=FIGURES / "combinations.png")

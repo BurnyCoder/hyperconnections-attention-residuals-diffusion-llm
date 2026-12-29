@@ -44,6 +44,8 @@ With either diffusion objective, the hybrid beat AttnRes alone on every seed. Ag
 
 ## What did we measure?
 
+**[Independent review of the archived evidence](../reports/reviews/archive-audit-2026-12-29.md).** The hybrid helped masked diffusion more than autoregression on the original test panel. That advantage was small on one seed and sensitive to individual stories. A separate [check of the reasoning questions](../reports/template-cues.md) found an answer shortcut even when both locations appear.
+
 Only 71 of 2,048 test passages reach the story’s last token. The task measures continuation within a fixed window. [Window counts and exploratory split](../reports/window-scope.md)
 
 We select [one passage per story](../results/data/test.json), show its first 96 tokens and hide the next 32. The [passage](../src/residual_lab/corpus.py) can start or end within the story. A **token** can be a word, part of a word or punctuation. Before revealing each hidden token, we record the probability the model gave it. The score is the average negative log probability, in nats per token. A model can earn a better score even if its first choice stays the same.
@@ -160,6 +162,8 @@ The [pilot](../results/pilot/P01/timing.json) measured 166.2 ms at the 90th perc
 
 This is an illustration. In each [scored pair](../src/residual_lab/probes.py), the two prompts have equal token lengths, and the correct choice switches between two single-token locations. The [scorer](../src/residual_lab/evaluate.py) compares their log probabilities at the first answer position. Both choices must be strictly correct for the pair to earn credit. The evaluation also removes the decisive fact and compares with random choices. [A prompt audit](../reports/reviews/06-reasoning-cues.md) found that some items can be answered by preferring the only candidate location in the story. We report the original combined score alongside the subset where both candidate locations appear. These probes cannot establish broad reasoning ability.
 
+**[What the two-location questions can show](../reports/template-cues.md).** A rule based on word order and word identities solved 128/128 container-change pairs without reading which container was where. Swapping the two container names in the location statements reduced that to 0/128. This post hoc check identifies a shortcut in the questions. It cannot tell us whether any model used it.
+
 **How often did both answers change correctly?** Higher is better here. These are the masked models on seed 17. Recall asks for a stated location. Deduction connects an object to its container and then to a location. The last column isolates the deduction pairs where both possible locations appear.
 
 | Masked model | Condition | Recall | Deduction | Both options present |
@@ -237,14 +241,14 @@ The scheduled matrix is complete. These are proposals for a new study.
 
 - [ ] Register the hybrid versus mHC comparison on fresh training seeds and previously unseen stories.
 - [ ] Give each design the same training time to test whether the small loss differences survive a fixed compute budget.
-- [ ] Build fact-change tests where both candidate locations always appear and balance the order of the alternatives.
+- [ ] Build fact-change tests where both candidate locations always appear. Balance answer order and include both container assignments at each fixed sentence and location order. Test on unseen templates.
 - [ ] Vary mixer weight decay and the number of Sinkhorn iterations separately. Compare [mHC-lite](https://arxiv.org/abs/2601.05732), vary learning rates across architectures, and evaluate transfer on additional domains. Plan seed counts from a meaningful effect size and several plausible variances. See [illustrative power calculations](../reports/audit-sensitivity.md).
 
-[Independent CPU replay](reviews/independent-audit.md) · On the first final-validation batch of each of 45 checkpoints, CPU predictions matched the archived top token at 22,809 of 23,040 positions given the true earlier tokens. Mean and maximum absolute differences in reference log probability were 0.01007 and 0.08571 nats. Exactly 0 of 720 sampled continuations matched. Different devices can produce different random draws with the same seed.
+[Independent CPU replay](reviews/independent-audit.md) · In an earlier replay of the first final-validation batch of each of 45 checkpoints, CPU predictions matched the archived top token at 22,809 of 23,040 positions given the true earlier tokens. Mean and maximum absolute differences in reference log probability were 0.01007 and 0.08571 nats. Exactly 0 of 720 sampled continuations matched. Different devices can produce different random draws with the same seed.
 
 ## Study progress
 
-**2026-12-27 22:24 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
+**2026-12-29 15:48 UTC** · **45/45 trained** · **45/45 evaluated** · 100.00% of training updates saved
 
 All 45 scheduled runs are complete. No jobs or waiting time remain. The first 25 covered all of seed 17 and both diffusion objectives on seed 29. The final 20 completed autoregression on seed 29 and all of seed 43 with the same training schedule.
 
@@ -259,7 +263,7 @@ Gain is standard loss minus hybrid loss in nats per token. Positive values mean 
 
 ![Masked minus autoregressive gain on validation and test by seed, with intervals for the mean](../docs/figures/seed-gains.svg)
 
-The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). The intervals resample stories with the models held fixed. Across the three seeds, a paired t-test gives p = 0.316 (seed 95% CI −0.02577 to +0.04873), two-way SE_total = 0.00870 is 3.67× the fixed-weight SE_doc = 0.00237, and Seed 17 accounts for 82.8% of the three-seed sum while the document intervals for seeds 29 and 43 each span zero. [Checks and limitations](reviews/38-completed-matrix.md) · [Independent audit](reviews/42-independent-audit.md)
+The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). Document intervals hold the models fixed. The exploratory paired seed t-test gives p = 0.316 (95% CI −0.02577 to +0.04873). Two-way SE_total = 0.00870 is 3.67× SE_doc = 0.00237. Seed 17 accounts for 82.8% of the sum. Document intervals include zero for seeds 29 and 43. In a post hoc check, omitting one story at a time made the seed 43 difference nonpositive in 31 of 2,048 cases. The overall mean stayed positive. [Checks and limitations](reviews/38-completed-matrix.md) · [Independent audit](reviews/42-independent-audit.md) · [Omitting stories and seeds](reviews/statistical-inference-2026-12-29.md)
 
 ### Completed models by objective
 
@@ -289,7 +293,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 ## Progress and key results
 
-**2026-12-27 22:24 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
+**2026-12-29 15:48 UTC** · 45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public.
 
 **Test · In plain language** · On seeds 17, 29, 43, combining the two paths changed masked diffusion loss from 2.08164 to 2.04494 and autoregressive loss from 1.45639 to 1.43117 nats per token. Masked diffusion improved more, but the autoregressive hybrid still had lower continuation loss.
 
@@ -309,7 +313,7 @@ About 36.08 h elapsed from the first training start (20 Dec 2026 00:16 UTC) to t
 
 **Test · FineWeb-Edu** · Positive favors the second design. Masked diffusion (seeds 17, 29, 43), standard − hybrid +0.16196, mHC − hybrid +0.03327 (mean ranking reversed from stories) (ranking changed across seeds), AttnRes − hybrid +0.08671, hybrid − MSAR −0.04922 (ranking changed across seeds). Block diffusion (seeds 17, 29, 43), standard − hybrid +0.04656, mHC − hybrid −0.00192 (ranking changed across seeds), AttnRes − hybrid +0.01205 (ranking changed across seeds), hybrid − MSAR −0.07511. Autoregression (seeds 17, 29, 43), standard − hybrid +0.12290, mHC − hybrid +0.00229 (ranking changed across seeds), AttnRes − hybrid +0.06469, hybrid − MSAR +0.09663.
 
-**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. These prompts cannot establish general reasoning ability.
+**Test · Fact changes** · Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. Even with both locations present, the template can reveal the answer. These prompts cannot establish general reasoning ability.
 
 **Test · Faster generation** · At batch size one, revealing four high-confidence positions per pass produced 3.13× to 3.99× as many tokens per second as revealing one. Reference loss rose for 30 of 30 diffusion models (change +0.78848 to +0.93979 nats per token on the fixed timing subset). The main score always reveals one position at a time from left to right.
 
@@ -371,7 +375,7 @@ Values are mean held-out loss differences in nats per token. Parentheses count m
 
 ![Accuracy on both questions when the location or container changes, with generation speed ratios and loss differences](../docs/figures/paired-controls.svg)
 
-[All controls, paired intervals and generation settings](endpoints.md) · [Why one subset permits a shortcut](reviews/06-reasoning-cues.md)
+[All controls, paired intervals and generation settings](endpoints.md) · [Mentioned locations](reviews/06-reasoning-cues.md) · [Order shortcut with both locations present](template-cues.md)
 
 ### Remaining training by seed
 
@@ -383,7 +387,7 @@ Values are mean held-out loss differences in nats per token. Parentheses count m
 
 ## Model sizes
 
-A parameter is a number the model can learn. Each row gives the count for **one model**. The same design has the same size across masked diffusion, block diffusion, autoregression and all seeds. Each run trains its own weights.
+Each row counts the scalar entries of trainable tensors for **one model**. Some entries have no effect on a given objective. The same design has the same size across masked diffusion, block diffusion, autoregression and all seeds. Each run trains its own weights.
 
 | Residual design | Parameters | Extra vs. standard | Increase |
 | --- | --- | --- | --- |

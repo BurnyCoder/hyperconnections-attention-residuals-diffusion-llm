@@ -31,8 +31,9 @@ def audit_summary_markdown(data, reports="reports/"):
     tb = audit["transfer_bytes"]
     sk = audit["sinkhorn"]
     ri = audit["reasoning"]
-    rp = audit["robust_p_seed"]
-    p_rep = max(rp["masked.S"], rp["three_way"], rp["block.S"], rp["ar.M-J"])
+    rp = audit["unadjusted_seed_p"]
+    check = audit["influence"]
+    lo, hi = check["without_seed_ci"]["17"]
     return (
         f"- **How much more did the hybrid help masked diffusion?** The difference in gains over plain "
         f"residuals (D) averaged {signed(pd['mean'])} nats/token. Seed 17 accounted for "
@@ -41,10 +42,12 @@ def audit_summary_markdown(data, reports="reports/"):
         f"Across seeds the paired t-test gives p = {pd['p_seed']:.3f}, with a 95% interval from "
         f"{signed(pd['seed_ci'][0])} to {signed(pd['seed_ci'][1])}. The exploratory standard error allowing "
         f"for both sources of variation is {pd['se_total']:.5f}, {pd['se_ratio']:.2f} times the document-only "
-        f"estimate of {pd['se_doc']:.5f}.\n"
-        f"- **Exploratory tests.** None of the selected seed tests passed Benjamini–Hochberg correction "
-        f"at 5% (smallest adjusted p = {audit['min_bh_q_seed']:.4f}). The two diffusion interactions, "
-        f"masked minus AR interaction and AR gain over mHC had unadjusted p ≤ {p_rep:.3f}. "
+        f"estimate of {pd['se_doc']:.5f}. [Omitting seed 17]({reports}reviews/statistical-inference-2026-12-29.md) "
+        f"leaves D = {signed(check['without_seed']['17'])} (paired document interval {signed(lo)} to {signed(hi)}). "
+        f"This is an exploratory check on the same stories.\n"
+        f"- **Exploratory tests.** {sum(p < .05 for p in rp.values())} of {len(rp)} TinyStories seed tests "
+        f"gave unadjusted p < 0.05. None passed Holm or Benjamini–Hochberg correction at 5% "
+        f"(minimum adjusted p values {audit['min_holm_p_seed']:.4f} and {audit['min_bh_q_seed']:.4f}). "
         f"If the observed standardized effects were the true effects, estimated power with three seeds "
         f"would be {100 * pd['power_at_3']:.1f}% for D and {100 * audit['masked_mj_power_at_3']:.1f}% "
         f"for masked mHC minus hybrid. The corresponding 80% scenarios use {pd['seeds_for_80pct_power']} "
@@ -103,7 +106,8 @@ def render_markdown(data):
     ri = audit.get("reasoning", {})
     pd = audit.get("primary_D", {})
     tb = audit.get("transfer_bytes", {})
-    rp = audit.get("robust_p_seed", {})
+    rp = audit.get("unadjusted_seed_p", {})
+    nominal = [key for key, p in rp.items() if p < .05]
     mhc_col_note = (
         f"[20-cycle column errors reach {sk['mhc_max_col']:.4f}; up to {sk['mhc_max_over_0_1_pct']:.1f}% > 0.1]"
         "(reports/audit-sensitivity.md#3-finite-20-cycle-sinkhorn-non-convergence-mhc-alone-vs-direct-hybrid)."
@@ -137,8 +141,8 @@ def render_markdown(data):
     )
     expert_audit_para = (
         f"The [paired analysis](reports/endpoints.md) estimates differences for trained checkpoints. "
-        f"Exploratory seed tests give unadjusted p ≤ {max(rp.values()):.3f} for masked.S, three_way, "
-        f"block.S, block.A-J, ar.A-J and ar.M-J. None passes the 5% Benjamini–Hochberg threshold "
+        f"Of {len(rp)} exploratory TinyStories seed tests, the following gave unadjusted p < 0.05 "
+        f"({', '.join(nominal)}). None passes the 5% Benjamini–Hochberg threshold "
         f"(minimum adjusted p = {audit['min_bh_q_seed']:.4f}). The primary seed test gives p = "
         f"{pd['p_seed']:.3f}. The crossed estimate of uncertainty for D is {pd['se_ratio']:.2f} times "
         "the document-only estimate. See [Bouthillier et al.](https://arxiv.org/abs/2103.03098) on "
@@ -183,6 +187,7 @@ def render_markdown(data):
         "AUDIT_SUMMARY": audit_summary_markdown(data),
         "MHC_COL_NOTE": mhc_col_note,
         "REASONING_NOTE": reasoning_note,
+        "TEMPLATE_NOTE": data.get("template_note", ""),
         "BLOCK_MSAR_VRAM_NOTE": block_msar_vram_note,
         "EXPERT_AUDIT_PARA": expert_audit_para,
         "UNSEEN_PCT": unseen_pct_str,

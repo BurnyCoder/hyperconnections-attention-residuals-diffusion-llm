@@ -395,6 +395,8 @@ The generated continuation is sampled without reference answers. Its tokens can 
         base / "experiments.md",
         "# Experiment index\n\n"
         + results_opening(data, "../")
+        + ("[Question design](../template-cues.md) · " + data["template_note"] + "\n\n"
+           if data.get("template_note") else "")
         + data.get("completed_models", {}).get("status", "")
         + "\n\n"
         + overview(data)
@@ -423,6 +425,8 @@ The generated continuation is sampled without reference answers. Its tokens can 
         + (
             "## Lessons across experiments\n\n"
             + overview(data)
+            + ("\n\n[Question design](../template-cues.md) · " + data["template_note"]
+               if data.get("template_note") else "")
             + seed_markdown(data, "../../", "../")
             + "\n\nThe [matched test comparisons](../endpoints.md#paired-effects) separate gains over standard residuals "
             "from gains over mHC alone. The [fixed-weight interventions](../interventions.md) ask a different "
@@ -615,6 +619,13 @@ Update time covers synchronized optimizer steps. Active time includes validation
 [Ordered training and evaluation matrix](../README.md#ordered-run-matrix) · [Original timing assumptions](runs.md) · [Study ledger](experiments/experiments.md)
 """
     progress += "\n\n[CPU verification of the released checkpoints and archives](reviews/independent-audit.md)\n"
+    if data.get("template_note"):
+        progress += (
+            "\n[Archive review](reviews/archive-audit-2026-12-29.md) · "
+            "[Sensitivity to individual stories and seeds](reviews/statistical-inference-2026-12-29.md) · "
+            "[Template shortcut](template-cues.md). This review used saved data without running models. "
+            "The original training and evaluation records are unchanged.\n"
+        )
     save(REPORTS / "progress.md", progress)
     save(
         REPORTS / "summary.md",

@@ -1090,7 +1090,12 @@ def summary_for_snapshot(audit):
     sk = audit["sinkhorn"]["by_design"]
     ri = audit["reasoning_invariance"]
     tp = audit["training_protocol"]
-    min_bh_q = min(v["bh_q_seed"] for v in audit["contrasts"]["test"].values() if "bh_q_seed" in v)
+    test = audit["contrasts"]["test"]
+    # Keep every selected test, including negative findings. See scripts/verify_secondary.py.
+    influence = read(RESULTS / "independent-audit/2026-12-29/secondary.json")["influence"]
+    for seed, row in d_test["per_seed"].items():
+        if not math.isclose(influence["per_seed"][seed]["mean"], row["mean"], abs_tol=1e-12):
+            raise ValueError("Deletion check differs from seed estimate")
     return dict(
         primary_D=dict(
             mean=d_test["mean"],
@@ -1108,19 +1113,12 @@ def summary_for_snapshot(audit):
             per_seed_spans_zero={s: v["spans_zero"] for s, v in d_test["per_seed"].items()},
             seed17_share_pct=100.0 * d_test["per_seed"]["17"]["mean"] / (3.0 * d_test["mean"]),
         ),
-        min_bh_q_seed=min_bh_q,
+        min_bh_q_seed=min(v["bh_q_seed"] for v in test.values()),
+        min_holm_p_seed=min(v["holm_p_seed"] for v in test.values()),
+        unadjusted_seed_p={name: row["p_seed"] for name, row in test.items()},
+        influence=influence,
         masked_mj_power_at_3=audit["contrasts"]["test"]["masked.M-J"]["power_at_n"],
         masked_mj_n80=audit["contrasts"]["test"]["masked.M-J"]["seeds_for_80pct_power"],
-        seed_robust_contrasts=[
-            name
-            for name in ("masked.S", "three_way", "block.S", "ar.M-J", "block.A-J", "ar.A-J")
-            if name in audit["contrasts"]["test"]
-        ],
-        robust_p_seed={
-            name: audit["contrasts"]["test"][name]["p_seed"]
-            for name in ("masked.S", "three_way", "block.S", "ar.M-J", "block.A-J", "ar.A-J")
-            if name in audit["contrasts"]["test"]
-        },
         transfer_bytes=dict(
             seen_byte_values=tb["seen_byte_values"],
             documents_full_unseen_gt0=tb["documents_full_unseen_gt0"],

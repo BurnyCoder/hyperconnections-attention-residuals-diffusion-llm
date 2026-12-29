@@ -58,7 +58,7 @@ The 95% intervals resample complete documents or complete question pairs for the
 
 ### Paired reasoning
 
-A pair requires both answers to be correct. Intact uses the facts. Removed uses identical context for opposite answers. Coin is a simulated fair guess on each question. The location and container rows subdivide the deduction task. See the [shortcut analysis](../../reviews/06-reasoning-cues.md).
+A pair requires both answers to be correct. Intact uses the facts. Removed uses identical context for opposite answers. Coin is a simulated fair guess on each question. The location and container rows subdivide the deduction task. The [mentioned location](../../reviews/06-reasoning-cues.md) can give away the answer. Even with both locations present, a [template rule](../../template-cues.md) solves the original pairs without linking the facts. Use these scores only to describe behavior on this set.
 
 | Task | Condition | Pairs | Individual | Both | 95% interval for both |
 | --- | --- | --- | --- | --- | --- |

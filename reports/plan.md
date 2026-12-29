@@ -1,5 +1,7 @@
 # Study plan • 20 December 2026
 
+> **29 December 2026 · Post hoc review.** [Archived calculations](reviews/archive-audit-2026-12-29.md) retained the primary conditional result and identified a [shortcut](template-cues.md) in the synthetic questions. The review used no model inference or GPU. A future study should independently vary the order and assignment of locations, use unseen templates and evaluation documents, and match capacity and compute in separate comparisons. No new runs were started or scheduled.
+
 > **Current execution.** The [first freeze](../results/frozen-checkpoints.json) through T24 and [its results](../results/first-wave/analysis.json) remain intact. The researcher then requested [completion of the remaining jobs](amendments.md#completing-the-registered-matrix-after-seeing-test-scores) in the original order. These comparisons reuse known test panels. See the [fixed list](../config/continuation.json), [progress](progress.md) and [first assessment](reviews/36-held-out-evidence.md). The original plan follows unchanged.
 
 > The text below preserves the design and resource scenarios from before training. The [live study record](progress.md) and [ordered matrix](runs.md) track actual progress. The [locked schedule](../results/schedule.json) fixes the selected tier. See [measurements and forecasts](compute.md), [paired validation results](validation-effects.md), [held-out analyses](endpoints.md) and the [paired token replay](token-replay.md).

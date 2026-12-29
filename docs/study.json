@@ -1,5 +1,5 @@
 {
-  "utc": "2026-12-27T22:24:27.992+00:00",
+  "utc": "2026-12-29T15:48:42.249+00:00",
   "runs": [
     {
       "order": "1",
@@ -23276,7 +23276,7 @@
   },
   "highlights": [
     [
-      "2026-12-27 22:24 UTC",
+      "2026-12-29 15:48 UTC",
       "45 of 45 active runs trained, 45 checked, 45 of 45 held-out evaluations complete. Saved 737,280 of 737,280 updates (100.00%). The active queue is complete. No further runs are scheduled. The continuation reuses the first test panels after scores became public."
     ],
     [
@@ -23317,7 +23317,7 @@
     ],
     [
       "Test · Fact changes",
-      "Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. These prompts cannot establish general reasoning ability."
+      "Across 45 evaluated models, both answers were correct for 48.4% to 82.8% of recall pairs. On two-fact questions, models scored 57.8% to 91.4% when just one candidate location appeared and 0.8% to 7.8% when both appeared. Across both deduction subsets, the same random guesses scored 21.1% for each model, versus 0.0% with the decisive fact hidden. Mentioning only the correct candidate allows a shortcut. Even with both locations present, the template can reveal the answer. These prompts cannot establish general reasoning ability."
     ],
     [
       "Test · Faster generation",
@@ -23707,24 +23707,86 @@
       "seed17_share_pct": 82.75120695356277
     },
     "min_bh_q_seed": 0.05095392495130003,
+    "min_holm_p_seed": 0.0894291460568167,
+    "unadjusted_seed_p": {
+      "D": 0.3160882331314589,
+      "block_D": 0.1644175796604175,
+      "three_way": 0.016984641650433344,
+      "block_three_way": 0.06617327655543177,
+      "msar_difference": 0.4942786763991573,
+      "block_msar_difference": 0.05089034928588898,
+      "masked.G": 0.035074510394827826,
+      "masked.M-J": 0.585675914378615,
+      "masked.A-J": 0.1271614678533019,
+      "masked.S": 0.012234088639076133,
+      "masked.J-MSAR": 0.6497994217926443,
+      "block.G": 0.01418407372988624,
+      "block.M-J": 0.9867778504228674,
+      "block.A-J": 0.015578688350369446,
+      "block.S": 0.025515612159152917,
+      "block.J-MSAR": 0.027504929970918326,
+      "ar.G": 0.0042585307646103195,
+      "ar.M-J": 0.010864026025262891,
+      "ar.A-J": 0.023708712570956327,
+      "ar.S": 0.016571791972916493,
+      "ar.J-MSAR": 0.5046487226323411
+    },
+    "influence": {
+      "documents": 2048,
+      "per_seed": {
+        "17": {
+          "mean": 0.02849486144094597,
+          "min": 0.028175218353476635,
+          "max": 0.02884588739091117,
+          "nonpositive_after_deletion": 0
+        },
+        "29": {
+          "mean": 0.005746106685668356,
+          "min": 0.005343049097516621,
+          "max": 0.006360461196748893,
+          "nonpositive_after_deletion": 0
+        },
+        "43": {
+          "mean": 0.00019340750362432414,
+          "min": -0.00025685522234610513,
+          "max": 0.0005298087887479467,
+          "nonpositive_after_deletion": 31
+        }
+      },
+      "pooled": {
+        "mean": 0.01147812521007955,
+        "min": 0.011285408838208416,
+        "max": 0.011714300759005793,
+        "nonpositive_after_deletion": 0
+      },
+      "pooled_ci": [
+        0.007000284154305066,
+        0.016089142912372994
+      ],
+      "without_seed": {
+        "17": 0.00296975709464634,
+        "29": 0.014344134472285146,
+        "43": 0.017120484063307163
+      },
+      "without_seed_ci": {
+        "17": [
+          -0.0025545642452606166,
+          0.008567618883891338
+        ],
+        "29": [
+          0.008955090542262125,
+          0.01983952602173385
+        ],
+        "43": [
+          0.01155639126546615,
+          0.022848219853837188
+        ]
+      },
+      "draws": 10000,
+      "bootstrap_seed": 2026
+    },
     "masked_mj_power_at_3": 0.06900299299591295,
     "masked_mj_n80": 59,
-    "seed_robust_contrasts": [
-      "masked.S",
-      "three_way",
-      "block.S",
-      "ar.M-J",
-      "block.A-J",
-      "ar.A-J"
-    ],
-    "robust_p_seed": {
-      "masked.S": 0.012234088639076133,
-      "three_way": 0.016984641650433344,
-      "block.S": 0.025515612159152917,
-      "ar.M-J": 0.010864026025262891,
-      "block.A-J": 0.015578688350369446,
-      "ar.A-J": 0.023708712570956327
-    },
     "transfer_bytes": {
       "seen_byte_values": 74,
       "documents_full_unseen_gt0": 953,
@@ -23776,6 +23838,7 @@
     "peak_grad_norm": 49.736175537109375,
     "cross_seed_shared_stories_pct": 40.617529551188156
   },
+  "template_note": "A rule based on word order and word identities solved 128/128 container-change pairs without reading which container was where. Swapping the two container names in the location statements reduced that to 0/128. This post hoc check identifies a shortcut in the questions. It cannot tell us whether any model used it.",
   "pairwise": {
     "title": "Did combining all three beat the pairs?",
     "pattern": "With either diffusion objective, the hybrid beat AttnRes alone on every seed. Against mHC alone the result depended on the seed. In block diffusion, one loss outweighed two smaller wins.",
@@ -24198,7 +24261,7 @@
       ]
     }
   },
-  "seed_note": "The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). The intervals resample stories with the models held fixed. Across the three seeds, a paired t-test gives p = 0.316 (seed 95% CI −0.02577 to +0.04873), two-way SE_total = 0.00870 is 3.67× the fixed-weight SE_doc = 0.00237, and Seed 17 accounts for 82.8% of the three-seed sum while the document intervals for seeds 29 and 43 each span zero.",
+  "seed_note": "The gains were closest on seed 43. Masked minus autoregressive gain was +0.00019 on the story test and −0.01404 on validation, in nats per token. The test difference varied across training seeds (sample standard deviation 0.01500). Document intervals hold the models fixed. The exploratory paired seed t-test gives p = 0.316 (95% CI −0.02577 to +0.04873). Two-way SE_total = 0.00870 is 3.67× SE_doc = 0.00237. Seed 17 accounts for 82.8% of the sum. Document intervals include zero for seeds 29 and 43. In a post hoc check, omitting one story at a time made the seed 43 difference nonpositive in 31 of 2,048 cases. The overall mean stayed positive.",
   "readouts": {
     "T01": [
       [

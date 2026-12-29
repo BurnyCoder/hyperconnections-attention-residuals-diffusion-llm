@@ -22,18 +22,23 @@ def seed_note(data):
     extra = ""
     if audit := data.get("audit_sensitivity", {}).get("primary_D"):
         extra = (
-            f" Across the three seeds, a paired t-test gives p = {audit['p_seed']:.3f} "
-            f"(seed 95% CI {signed(audit['seed_ci'][0])} to {signed(audit['seed_ci'][1])}), "
-            f"two-way SE_total = {audit['se_total']:.5f} is {audit['se_ratio']:.2f}× the "
-            f"fixed-weight SE_doc = {audit['se_doc']:.5f}, and Seed 17 accounts for "
-            f"{audit['seed17_share_pct']:.1f}% of the three-seed sum while the document intervals for "
-            "seeds 29 and 43 each span zero."
+            f" The exploratory paired seed t-test gives p = {audit['p_seed']:.3f} "
+            f"(95% CI {signed(audit['seed_ci'][0])} to {signed(audit['seed_ci'][1])}). "
+            f"Two-way SE_total = {audit['se_total']:.5f} is {audit['se_ratio']:.2f}× "
+            f"SE_doc = {audit['se_doc']:.5f}. Seed 17 accounts for "
+            f"{audit['seed17_share_pct']:.1f}% of the sum. Document intervals include zero for seeds 29 and 43."
         )
+        if check := data["audit_sensitivity"].get("influence"):
+            changed = check["per_seed"][str(seed)]["nonpositive_after_deletion"]
+            extra += (
+                f" In a post hoc check, omitting one story at a time made the seed {seed} difference "
+                f"nonpositive in {changed} of {check['documents']:,} cases. The overall mean stayed positive."
+            )
     return (
         f"The gains were closest on seed {seed}. Masked minus autoregressive gain was "
         f"{signed(value)} on the story test and {signed(earlier)} on validation, in nats per token. "
         f"The test difference varied across training seeds (sample standard deviation {test['sd']:.5f}). "
-        "The intervals resample stories with the models held fixed."
+        "Document intervals hold the models fixed."
         + extra
     )
 
@@ -46,7 +51,8 @@ def seed_markdown(data, root="", reports="reports/"):
         f"\n\n![Masked minus autoregressive gain on validation and test by seed, with intervals "
         f"for the mean]({root}docs/figures/seed-gains.svg)\n\n{note} "
         f"[Checks and limitations]({reports}reviews/38-completed-matrix.md) · "
-        f"[Independent audit]({reports}reviews/42-independent-audit.md)"
+        f"[Independent audit]({reports}reviews/42-independent-audit.md) · "
+        f"[Omitting stories and seeds]({reports}reviews/statistical-inference-2026-12-29.md)"
     )
 
 

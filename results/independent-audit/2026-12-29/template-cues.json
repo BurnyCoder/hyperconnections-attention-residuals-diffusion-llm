@@ -1,0 +1,20 @@
+{
+  "simple": {
+    "pairs": 128,
+    "correct_pairs": 64,
+    "prompts": 256,
+    "correct_prompts": 192
+  },
+  "original": {
+    "pairs": 128,
+    "correct_pairs": 128,
+    "prompts": 256,
+    "correct_prompts": 256
+  },
+  "swapped": {
+    "pairs": 128,
+    "correct_pairs": 0,
+    "prompts": 256,
+    "correct_prompts": 0
+  }
+}

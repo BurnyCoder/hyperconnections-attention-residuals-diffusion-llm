@@ -9,7 +9,7 @@ def cpu_note():
     """Short text for web, PDF and Markdown, using the same denominator in each edition."""
     cpu = read(RESULTS / "independent-audit/cpu-replay.json")["summary"]
     return (
-        f"On the first final-validation batch of each of {cpu['runs']} checkpoints, CPU predictions "
+        f"In an earlier replay of the first final-validation batch of each of {cpu['runs']} checkpoints, CPU predictions "
         f"matched the archived top token at {cpu['identical_predictions']:,} of {cpu['scores']:,} positions "
         f"given the true earlier tokens. Mean and maximum absolute differences in reference log probability "
         f"were {cpu['mean_abs']:.5f} and {cpu['max_abs']:.5f} nats. "
